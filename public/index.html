@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>🏁 แข่งพิมพ์ดีด</title>
+<style>
+:root{
+  --bg:#fff7c7;--surface:#ffffff;--surface2:#e8f7ff;
+  --border:rgba(0,0,0,.08);--text:#2d2a32;--muted:#6a5acd;
+  --accent:#ff6ec7;--accent-dim:rgba(255,110,199,.15);
+  --green:#00c853;--red:#ff5252;--gold:#ffca28;
+  --male:#4fc3f7;--female:#f48fb1;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(180deg,#fff9c4,#b3e5fc,#f8bbd0);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:stretch;}
+header{width:100%;padding:.75rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);position:sticky;top:0;z-index:50;}
+.logo{font-size:1.1rem;font-weight:700;}.logo span{color:var(--accent);}
+.conn-status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);}.dot.on{background:var(--green);}
+main{width:100%;max-width:100%;padding:0;margin:0;flex:1;display:flex;flex-direction:column;}
+#screen-mode,#screen-lobby,#screen-host-lobby,#screen-host-race,#screen-result,#screen-countdown{max-width:100%;margin:0 auto;width:100%;padding:1.5rem 2rem;}
+.screen{display:none;}.screen.active{display:flex;flex-direction:column;flex:1;min-height:calc(100vh - 54px);}
+#screen-mode.active,#screen-lobby.active{align-items:center;justify-content:center;}
+#screen-mode .card,#screen-lobby .card{width:100%;max-width:600px;}
+#screen-mode .hero,#screen-lobby .hero{width:100%;text-align:center;}
+#screen-lobby.active{flex-direction:column;gap:0;}
+#screen-lobby .plist{width:100%;max-width:600px;}
+.hero{text-align:center;margin-bottom:1.5rem;}
+.hero h1{font-size:2.6rem;color:#ff4081;font-weight:700;margin-bottom:.3rem;}
+.hero p{color:var(--muted);font-size:.9rem;}
+.card{background:linear-gradient(135deg,#ffffff,#fff3e0);box-shadow:0 8px 20px rgba(255,105,180,.2);border:1px solid var(--border);border-radius:16px;padding:1.25rem;margin-bottom:1rem;}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px;}
+.input-row{display:flex;gap:8px;}
+input[type=text]{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0 14px;height:42px;color:var(--text);font-size:15px;outline:none;transition:border-color .2s;}
+input[type=text]:focus{border-color:var(--accent);}
+.btn{height:42px;padding:0 20px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;white-space:nowrap;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--accent);color:#fff;}.btn-primary:hover{opacity:.88;}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);}.btn-ghost:hover{border-color:var(--accent);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-full{width:100%;}
+.err{font-size:13px;color:var(--red);margin-top:8px;min-height:18px;}
+.tip{font-size:12px;color:var(--muted);text-align:center;margin-top:.75rem;}
+
+/* ══ CHARACTER PICKER ══ */
+#screen-char-pick{padding:0;position:fixed;inset:0;z-index:200;overflow:hidden;display:none !important;pointer-events:none !important;visibility:hidden !important;}
+#screen-char-pick.active{display:block !important;height:100vh;pointer-events:auto !important;visibility:visible !important;}
+.charpick-wrap{
+  height:100vh;
+  background:linear-gradient(160deg,#0f0c29,#302b63,#24243e);
+  display:grid;
+  grid-template-columns:280px 1fr;
+  grid-template-rows:auto auto 1fr auto;
+  gap:0;
+  overflow:hidden;
+}
+/* ซ้าย: preview panel */
+.charpick-left{
+  grid-column:1;grid-row:1/5;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:1.2rem 1rem;
+  background:rgba(0,0,0,0.25);
+  border-right:1px solid rgba(255,255,255,0.1);
+  gap:12px;
+}
+/* ขวา: title + tabs + grid + confirm */
+.charpick-right{
+  grid-column:2;grid-row:1/5;
+  display:flex;flex-direction:column;
+  padding:.8rem 1rem .8rem 1rem;
+  overflow:hidden;
+  gap:.5rem;
+}
+.charpick-title{font-size:1.3rem;font-weight:900;color:#fff;text-align:center;text-shadow:0 0 20px rgba(255,110,199,.8);}
+.charpick-sub{font-size:.75rem;color:rgba(255,255,255,.5);text-align:center;}
+.team-tabs{display:flex;gap:10px;width:100%;}
+.team-tab{flex:1;height:42px;border:none;border-radius:14px;cursor:pointer;font-size:.85rem;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,box-shadow .15s,opacity .15s;position:relative;overflow:hidden;}
+.team-tab::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.18),transparent);pointer-events:none;}
+.team-tab.blue{background:linear-gradient(135deg,#1565c0,#42a5f5);color:#fff;box-shadow:0 4px 16px rgba(66,165,245,.4);}
+.team-tab.red{background:linear-gradient(135deg,#b71c1c,#ef5350);color:#fff;box-shadow:0 4px 16px rgba(239,83,80,.4);}
+.team-tab.active{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 4px 20px rgba(255,255,255,.35);}
+.team-tab:not(.active){opacity:.55;}
+/* Grid ตัวละคร — ด้านขวา เลื่อนได้ */
+.char-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;width:100%;
+  overflow-y:auto;
+  flex:1;
+  padding-right:4px;
+  align-content:start;
+}
+.char-card{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:transform .15s,border-color .15s,background .15s,box-shadow .15s;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden;}
+.char-card:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);}
+.char-card.selected{background:rgba(255,255,255,.18);border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35),0 0 20px rgba(255,200,50,.4);transform:scale(1.06);}
+.char-card .char-img{width:90px;height:110px;object-fit:contain;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4));}
+.char-card .char-name{font-size:10px;color:rgba(255,255,255,.6);font-weight:700;text-align:center;letter-spacing:.3px;}
+/* Preview ด้านซ้าย */
+.char-preview-area{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;}
+.char-preview-frame{
+  width:230px;height:270px;
+  border-radius:24px;
+  border:4px solid rgba(255,255,255,0.5);
+  background:rgba(255,255,255,0.07);
+  box-shadow:0 0 0 6px rgba(255,200,50,0.25), 0 8px 32px rgba(0,0,0,0.5);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+.char-preview-frame::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 30%,rgba(255,200,50,0.12),transparent 70%);
+}
+.char-preview-img{
+  width:185px;height:225px;object-fit:contain;
+  filter:drop-shadow(0 0 24px rgba(255,200,50,.8)) drop-shadow(0 4px 10px rgba(0,0,0,.5));
+  animation:previewBounce 1.4s ease-in-out infinite;
+  position:relative;z-index:1;
+}
+@keyframes previewBounce{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-12px) scale(1.06);}}
+.char-preview-name{font-size:1.05rem;font-weight:800;color:#fff;text-shadow:0 0 12px rgba(255,200,50,.8);text-align:center;}
+.char-preview-badge{font-size:.75rem;font-weight:700;padding:4px 16px;border-radius:20px;letter-spacing:.5px;}
+.char-preview-badge.blue{background:rgba(66,165,245,.3);color:#90caf9;border:1px solid rgba(66,165,245,.4);}
+.char-preview-badge.red{background:rgba(239,83,80,.3);color:#ff8a80;border:1px solid rgba(239,83,80,.4);}
+.charpick-confirm-btn{width:100%;height:46px;background:linear-gradient(135deg,#ff6ec7,#ff4081);border:none;border-radius:16px;font-size:.95rem;font-weight:800;color:#fff;cursor:pointer;box-shadow:0 0 0 0 rgba(255,64,129,.4);transition:transform .15s,box-shadow .15s,opacity .15s;animation:confirmPulse 2s ease-in-out infinite;flex-shrink:0;}
+.charpick-confirm-btn:disabled{opacity:.4;animation:none;cursor:not-allowed;}
+.charpick-confirm-btn:not(:disabled):hover{transform:scale(1.03);}
+@keyframes confirmPulse{0%,100%{box-shadow:0 4px 16px rgba(255,64,129,.4);}50%{box-shadow:0 4px 30px rgba(255,64,129,.8),0 0 0 6px rgba(255,64,129,.15);}}
+@keyframes sparkle{0%{opacity:1;transform:translate(-50%,-50%) scale(0) rotate(0deg);}60%{opacity:1;transform:translate(-50%,-50%) scale(1.4) rotate(180deg);}100%{opacity:0;transform:translate(-50%,-50%) scale(2) rotate(360deg);}}
+.sparkle{position:fixed;pointer-events:none;z-index:9999;font-size:1.4rem;animation:sparkle .65s ease forwards;}
+
+/* ══ PLAYER LIST ══ */
+.plist{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:1rem;}
+.plist-header{padding:10px 16px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;}
+.plist-body{max-height:260px;overflow-y:auto;}
+.prow{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--border);}
+.prow:last-child{border-bottom:none;}
+.av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;overflow:hidden;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);}
+.av-empty{background:var(--surface2);font-size:13px;color:var(--muted);border:1px dashed var(--border);}
+.pname{flex:1;font-size:13px;font-weight:600;}
+.badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;}
+.badge-g{background:rgba(44,182,125,.15);color:var(--green);}
+.badge-red{background:rgba(255,50,50,.18);color:#ff3232;}
+.badge-blue{background:rgba(30,100,255,.18);color:#1e64ff;}
+
+/* ══ HOST ══ */
+.host-big-num{font-size:64px;font-weight:800;color:var(--accent);line-height:1;}
+.host-big-sub{font-size:13px;color:var(--muted);margin-top:4px;}
+.lesson-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;}
+.lesson-btn{background:linear-gradient(135deg,#81d4fa,#b39ddb);border:2px solid var(--border);border-radius:12px;padding:14px 10px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;text-align:center;transition:border-color .2s;}
+.lesson-btn.selected{border-color:var(--accent);background:var(--accent-dim);color:var(--accent);}
+.mode-row{display:flex;gap:10px;margin-bottom:1rem;}
+.mode-btn{flex:1;height:60px;border-radius:12px;font-size:14px;font-weight:600;border:2px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:border-color .2s;}
+.mode-btn.selected{border-color:var(--accent);background:var(--accent-dim);color:var(--accent);}
+.selected-info{background:var(--accent-dim);border:1px solid var(--accent);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--accent);margin-bottom:1rem;text-align:center;}
+.host-race-wrap{background:var(--surface);border-radius:16px;padding:1rem;box-shadow:0 4px 16px rgba(255,105,180,.15);}
+.host-timer-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;}
+.host-timer{font-size:28px;font-weight:800;color:var(--accent);}
+.host-timer.urgent{color:var(--red);animation:timerUrgent .5s ease infinite alternate;}
+@keyframes timerUrgent{to{transform:scale(1.1);}}
+.host-live-table{width:100%;border-collapse:collapse;}
+.host-live-table th{font-size:12px;color:var(--muted);padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);}
+.host-live-table td{padding:7px 10px;border-bottom:1px solid var(--border);font-size:13px;}
+.host-live-table tr:last-child td{border-bottom:none;}
+.host-live-table .col-rank{width:36px;font-weight:700;}
+.host-live-table .col-score{text-align:right;font-weight:700;color:var(--accent);}
+.host-live-table .col-wpm{text-align:right;color:var(--muted);font-size:11px;}
+.h-bar-wrap{width:100px;height:6px;background:#eee;border-radius:3px;overflow:hidden;}
+.h-bar{height:100%;border-radius:3px;transition:width .4s;}
+.countdown-wrap{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#0a0a1a,#1a0030,#0a0a1a);text-align:center;}
+#screen-countdown:not(.active) .countdown-wrap{display:none !important;pointer-events:none !important;visibility:hidden !important;}
+.count-num{font-size:28vw;font-weight:900;color:#ff6ec7;line-height:1;animation:pulse .9s ease-in-out infinite;text-shadow:0 0 60px rgba(255,110,199,.9),0 0 120px rgba(255,110,199,.5),0 0 200px rgba(255,64,129,.3);letter-spacing:-.02em;}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.count-label{font-size:1.6rem;color:rgba(255,255,255,.75);margin-top:1.5rem;font-weight:700;letter-spacing:.05em;text-shadow:0 0 20px rgba(255,255,255,.3);}
+
+/* ══ Duration picker ══ */
+.dur-row{display:flex;gap:8px;margin-bottom:1rem;}
+.dur-btn{flex:1;height:48px;border-radius:12px;font-size:13px;font-weight:700;border:2px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:all .2s;}
+.dur-btn.selected{border-color:#7c3aed;background:rgba(124,58,237,.12);color:#7c3aed;}
+
+/* ══ Lesson mode toggle ══ */
+.toggle-row{display:flex;gap:8px;margin-bottom:1rem;}
+.toggle-btn{flex:1;height:44px;border-radius:12px;font-size:13px;font-weight:700;border:2px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:all .2s;}
+.toggle-btn.selected{border-color:#059669;background:rgba(5,150,105,.1);color:#059669;}
+
+/* ══ Team toggle ══ */
+.team-row{display:flex;gap:8px;margin-bottom:1rem;}
+.team-none-btn{flex:1;height:44px;border-radius:12px;font-size:13px;font-weight:700;border:2px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:all .2s;}
+.team-none-btn.selected{border-color:#6b7280;background:rgba(107,114,128,.1);color:#374151;}
+.team-red-btn{flex:1;height:44px;border-radius:12px;font-size:13px;font-weight:700;border:2px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:all .2s;}
+.team-red-btn.selected{border-color:#dc2626;background:rgba(220,38,38,.1);color:#dc2626;}
+
+/* ══ RACE SCREEN ══ */
+#screen-race{padding:0!important;}
+#screen-race.active,#screen-lobby-race.active{
+  position:fixed;inset:0;width:100vw;height:100vh;z-index:100;overflow:hidden;
+}
+#screen-race:not(.active),#screen-lobby-race:not(.active){
+  display:none !important;
+  pointer-events:none !important;
+  visibility:hidden !important;
+}
+.race-wrap{position:relative;width:100%;height:100vh;min-height:600px;overflow:hidden;background:url('track-bg.jpg') center 60% / cover no-repeat;}
+.sky-layer{position:absolute;top:0;left:0;width:100%;height:11%;z-index:3;pointer-events:none;overflow:hidden;display:none;}
+.cloud-obj{position:absolute;pointer-events:none;}
+.cloud-shape{position:relative;background:rgba(255,255,255,.88);border-radius:50px;filter:blur(.5px);}
+.cloud-shape::before,.cloud-shape::after{content:'';position:absolute;background:rgba(255,255,255,.85);border-radius:50%;}
+.c1{top:8%;animation:cloudMove1 22s linear infinite;}
+.c1 .cloud-shape{width:110px;height:36px;}
+.c1 .cloud-shape::before{width:55px;height:55px;top:-28px;left:15px;}
+.c1 .cloud-shape::after{width:38px;height:38px;top:-18px;left:55px;}
+.c2{top:14%;animation:cloudMove2 32s linear infinite 4s;}
+.c2 .cloud-shape{width:160px;height:44px;}
+.c2 .cloud-shape::before{width:70px;height:70px;top:-38px;left:20px;}
+.c2 .cloud-shape::after{width:50px;height:50px;top:-26px;left:80px;}
+.c3{top:5%;animation:cloudMove3 26s linear infinite 8s;}
+.c3 .cloud-shape{width:80px;height:26px;}
+.c3 .cloud-shape::before{width:40px;height:40px;top:-20px;left:10px;}
+.c3 .cloud-shape::after{width:30px;height:30px;top:-14px;left:40px;}
+.c4{top:20%;animation:cloudMove1 38s linear infinite 12s;}
+.c4 .cloud-shape{width:130px;height:38px;opacity:.75;}
+.c4 .cloud-shape::before{width:60px;height:60px;top:-32px;left:18px;}
+.c4 .cloud-shape::after{width:44px;height:44px;top:-22px;left:68px;}
+@keyframes cloudMove1{from{left:-180px;}to{left:calc(100% + 30px);}}
+@keyframes cloudMove2{from{left:calc(100% + 30px);}to{left:-220px;}}
+@keyframes cloudMove3{from{left:-120px;}to{left:calc(100% + 30px);}}
+.stands{display:none;}
+.stands-crowd{display:none;}
+#track-svg-canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:5;display:block;pointer-events:none;}
+.race-hud-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:.5rem .75rem;pointer-events:none;z-index:48;}
+.hud-timer{background:rgba(10,20,50,.85);backdrop-filter:blur(8px);border-radius:14px;padding:6px 16px;display:flex;align-items:center;gap:8px;font-size:1.3rem;font-weight:800;color:#fff;border:1px solid rgba(255,255,255,.25);box-shadow:0 2px 12px rgba(0,0,0,.3);}
+.hud-timer.urgent{background:rgba(180,20,20,.85);animation:timerUrgent .5s ease infinite alternate;}
+.hud-timer-icon{font-size:1rem;}
+.hud-wpm-acc{background:rgba(0,0,20,.9);backdrop-filter:blur(10px);border-radius:14px;padding:10px 20px;text-align:right;border:1px solid rgba(255,255,255,.2);box-shadow:0 2px 16px rgba(0,0,0,.5);}
+.hud-wpm-val{font-size:2.6rem;font-weight:900;color:#00e5ff;line-height:1;text-shadow:0 0 16px rgba(0,229,255,.7);}
+.hud-wpm-lbl{font-size:11px;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:1px;}
+.hud-acc-val{font-size:1.6rem;font-weight:900;color:#69ff47;text-shadow:0 0 12px rgba(105,255,71,.7);}
+/* Combo HUD */
+.hud-combo{background:rgba(10,20,50,.85);backdrop-filter:blur(8px);border-radius:14px;padding:6px 14px;pointer-events:none;border:1px solid rgba(255,255,255,.25);box-shadow:0 2px 12px rgba(0,0,0,.3);text-align:center;min-width:80px;transition:all .3s;}
+.hud-combo.active{background:rgba(255,80,0,.9);border-color:#ff8c00;box-shadow:0 0 20px rgba(255,100,0,.7);}
+.combo-label{font-size:9px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.5px;}
+.combo-val{font-size:1.4rem;font-weight:900;color:#fff;line-height:1;}
+.combo-mult{font-size:.9rem;font-weight:800;color:#ffd700;}
+
+.race-lb{position:absolute;top:56px;left:0;width:220px;z-index:45;pointer-events:none;}
+.race-lb-title{background:rgba(0,0,0,.92);border-radius:0 12px 0 0;padding:5px 14px 5px 10px;font-size:12px;font-weight:900;color:#ffd700;letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid rgba(255,215,0,.3);}
+.race-lb-row{display:flex;align-items:center;gap:8px;background:rgba(0,0,20,.88);backdrop-filter:blur(8px);border-radius:0 12px 12px 0;margin-bottom:3px;padding:7px 12px 7px 10px;border-right:3px solid rgba(255,255,255,.15);border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);transition:background .3s;}
+.race-lb-row.is-me{background:rgba(160,20,200,.9);border-right-color:#ff6ec7;box-shadow:0 0 12px rgba(255,110,199,.4);}
+.race-lb-row.rank1{background:rgba(80,55,0,.92);border-right-color:#ffd700;box-shadow:0 0 10px rgba(255,215,0,.3);}
+.race-lb-row.rank2{background:rgba(40,40,50,.9);border-right-color:#c0c0c0;}
+.race-lb-row.rank3{background:rgba(50,25,10,.9);border-right-color:#cd7f32;}
+.lb-rank{width:26px;font-size:16px;font-weight:900;color:#fff;text-align:center;flex-shrink:0;}
+.lb-emoji{font-size:20px;flex-shrink:0;}
+.lb-name{flex:1;font-size:13px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.8);}
+.lb-score{font-size:15px;font-weight:900;color:#ffd700;flex-shrink:0;text-shadow:0 0 8px rgba(255,215,0,.6);}
+
+/* Team score bar */
+.team-hud{position:absolute;bottom:155px;left:0;right:0;z-index:35;padding:0 12px;pointer-events:none;}
+.team-bar-wrap{height:10px;background:rgba(0,0,0,.4);border-radius:6px;overflow:hidden;display:flex;}
+.team-bar-red{height:100%;background:linear-gradient(90deg,#ff3333,#ff6666);transition:width .5s;}
+.team-bar-blue{height:100%;background:linear-gradient(90deg,#3366ff,#6699ff);transition:width .5s;}
+.team-scores{display:flex;justify-content:space-between;margin-top:3px;}
+.team-score-txt{font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);}
+.team-score-txt.red{color:#ff9999;}
+.team-score-txt.blue{color:#99bbff;}
+
+/* ══ WORD/SENTENCE TOP DISPLAY ══ */
+.word-top-display{position:absolute;top:24%;left:50%;transform:translate(-50%,-50%);z-index:50;max-width:92%;width:auto;pointer-events:none;}
+.word-top-box{background:linear-gradient(135deg,rgba(0,80,200,.92),rgba(0,140,255,.85));border:2.5px solid rgba(100,200,255,.7);border-radius:22px;padding:10px 32px;box-shadow:0 0 0 4px rgba(0,160,255,.15),0 4px 24px rgba(0,100,255,.5),0 0 40px rgba(0,180,255,.25),inset 0 0 20px rgba(0,180,255,.1);backdrop-filter:blur(10px);text-align:center;min-width:120px;}
+.word-top-box .single-word{font-size:5.2rem;font-weight:900;color:#fff;letter-spacing:.04em;text-shadow:0 0 20px rgba(100,200,255,.9),0 2px 8px rgba(0,0,0,.6);line-height:1.1;white-space:nowrap;}
+.word-top-box .word-loading{opacity:.4;animation:wordLoadingPulse 1s ease-in-out infinite;}
+@keyframes wordLoadingPulse{0%,100%{opacity:.25;}50%{opacity:.55;}}
+.word-top-box .sentence-chars{display:flex;flex-wrap:wrap;justify-content:center;gap:1px;font-size:3.4rem;font-weight:800;line-height:1.3;}
+.sch{font-family:'Courier New',monospace;font-weight:800;color:rgba(255,255,255,.65);transition:color .06s;}
+.sch.ok{color:#4ade80;text-shadow:0 0 8px rgba(74,222,128,.7);}
+.sch.bad{color:#f87171;text-shadow:0 0 8px rgba(248,113,113,.7);background:rgba(248,113,113,.18);border-radius:3px;}
+.sch.cur{color:#fff;background:rgba(0,200,255,.35);border-radius:4px;box-shadow:0 0 10px rgba(0,200,255,.8);border-bottom:2px solid #00c8ff;animation:charCursor .7s ease-in-out infinite;}
+.word-bubble-area{position:absolute;top:5%;left:0;width:100%;height:42%;z-index:25;pointer-events:none;}
+.word-bubble{position:absolute;background:rgba(0,60,180,.82);backdrop-filter:blur(6px);border:2.5px solid rgba(0,200,255,.85);border-radius:18px;padding:6px 18px;font-size:1.1rem;font-weight:800;color:#fff;text-shadow:0 0 10px rgba(100,220,255,.7),0 1px 4px rgba(0,0,0,.5);box-shadow:0 0 14px rgba(0,180,255,.55),0 0 30px rgba(0,180,255,.25),inset 0 0 10px rgba(0,200,255,.08);transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;animation:bubbleFloat 3.5s ease-in-out infinite;}
+.word-bubble.target{background:rgba(0,10,40,.92);border:3px solid #00c8ff;border-radius:24px;font-size:4.8rem;font-weight:900;color:#fff;letter-spacing:.04em;padding:10px 36px;box-shadow:0 0 0 5px rgba(0,200,255,.12),0 0 24px rgba(0,200,255,.65),0 0 50px rgba(0,200,255,.3),inset 0 0 24px rgba(0,200,255,.08);animation:bubbleFloat 2s ease-in-out infinite, neonPulse 1.6s ease-in-out infinite alternate;}
+@keyframes bubbleFloat{0%,100%{transform:translate(-50%,-50%) translateY(0);}50%{transform:translate(-50%,-50%) translateY(-10px);}}
+@keyframes neonPulse{from{box-shadow:0 0 0 4px rgba(0,200,255,.12),0 0 18px rgba(0,200,255,.55),0 0 36px rgba(0,200,255,.2),inset 0 0 18px rgba(0,200,255,.06);border-color:#00c8ff;}to{box-shadow:0 0 0 8px rgba(0,200,255,.22),0 0 36px rgba(0,200,255,.95),0 0 70px rgba(0,200,255,.5),inset 0 0 32px rgba(0,200,255,.18);border-color:#80eeff;}}
+.runners-layer{position:absolute;top:0;left:0;width:100%;height:100%;z-index:15;pointer-events:none;overflow:hidden;}
+.runner{position:absolute;display:flex;flex-direction:column;align-items:center;transition:left .5s ease, top .5s ease;pointer-events:none;}
+.runner.me{transition:none !important;will-change:auto;}
+
+/* วงกลมกระพริบรอบตัวละครเจ้าของเครื่อง */
+.me-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-54%);border-radius:50%;pointer-events:none;z-index:2;}
+.me-ring::before,.me-ring::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(255,220,0,0.9);animation:meRingPulse 1.2s ease-in-out infinite;}
+.me-ring::after{inset:-16px;border-color:rgba(255,160,0,0.5);animation-delay:.4s;}
+@keyframes meRingPulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.3;transform:scale(1.15);}}
+
+/* lobby-race screen */
+.lobby-race-wrap{position:relative;width:100%;height:100vh;min-height:600px;overflow:hidden;background:url('lobby-bg.jpg') center center / cover no-repeat;}
+.lobby-race-overlay{display:none;}
+.lobby-race-runners{position:absolute;bottom:18%;left:0;width:100%;z-index:10;pointer-events:none;}
+.lobby-waiting-badge{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(0,0,0,.72);backdrop-filter:blur(10px);border:2px solid rgba(0,200,255,.6);border-radius:20px;padding:10px 28px;color:#fff;font-size:1.1rem;font-weight:800;text-align:center;white-space:nowrap;}
+.lobby-count-badge{position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(0,180,255,.18);border:1.5px solid rgba(0,200,255,.4);border-radius:14px;padding:6px 22px;color:#7ef0ff;font-size:.95rem;font-weight:700;text-align:center;white-space:nowrap;}
+.runner-label{background:rgba(10,20,50,.85);color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:3px 9px;margin-top:3px;white-space:nowrap;max-width:100px;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.2);text-align:center;}
+.runner-label.team-red{border-color:#ff5555;background:rgba(180,20,20,.85);}
+.runner-label.team-blue{border-color:#5588ff;background:rgba(20,40,180,.85);}
+.runner-avatar{display:flex;align-items:flex-end;justify-content:center;position:relative;line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));}
+
+/* Image runner */
+.runner-char-img{display:block;image-rendering:auto;animation:runShake .18s ease-in-out infinite alternate;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));}
+.runner-char-img.me-img{filter:drop-shadow(0 0 18px rgba(255,220,0,1)) drop-shadow(0 4px 8px rgba(0,0,0,.4));animation:runShakeBig .18s ease-in-out infinite alternate;}
+@keyframes runShake{
+  0%{transform:translateY(0) rotate(-2deg);}
+  25%{transform:translateY(-5px) rotate(1deg);}
+  50%{transform:translateY(-2px) rotate(2deg);}
+  75%{transform:translateY(-7px) rotate(-1deg);}
+  100%{transform:translateY(0) rotate(-3deg);}
+}
+@keyframes runShakeBig{
+  0%{transform:translateY(0) rotate(-2deg) scale(1);}
+  50%{transform:translateY(-9px) rotate(2deg) scale(1.04);}
+  100%{transform:translateY(0) rotate(-3deg) scale(1);}
+}
+@keyframes spriteRun{
+  0%   {background-position: 0px 0px;}
+  25%  {background-position: -52px 0px;}
+  50%  {background-position: -104px 0px;}
+  75%  {background-position: -156px 0px;}
+}
+
+/* Fallback emoji runner */
+.runner-avatar .emoji-body{font-size:52px;display:block;}
+.runner.me .runner-avatar .emoji-body{font-size:64px;filter:drop-shadow(0 0 14px rgba(255,220,0,.9));}
+
+.runner-dust{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);width:44px;height:12px;background:radial-gradient(ellipse,rgba(210,160,80,.75) 0%,transparent 70%);border-radius:50%;animation:dustAnim .45s ease infinite alternate;}
+@keyframes dustAnim{from{width:32px;opacity:.8;}to{width:56px;opacity:.25;}}
+.me-badge{position:absolute;bottom:-2px;right:-4px;background:#ff6ec7;color:#fff;font-size:7px;font-weight:900;border-radius:6px;padding:1px 4px;letter-spacing:.5px;}
+.typing-panel{position:absolute;bottom:0;left:0;right:0;z-index:50;padding:10px 14px 14px;background:rgba(15,15,20,.92);backdrop-filter:blur(20px);border-top:2px solid rgba(0,200,255,.25);box-shadow:0 -4px 24px rgba(0,0,0,.6);}
+.type-input-race{width:100%;height:56px;background:rgba(0,0,0,.9);border:2px solid rgba(80,80,100,.5);border-radius:16px;padding:0 56px 0 18px;font-size:1.5rem;font-family:'Courier New',monospace;font-weight:700;color:#fff;outline:none;transition:border-color .15s,box-shadow .15s;caret-color:#00c8ff;-webkit-text-fill-color:#fff;opacity:1;}
+.type-input-race:focus{border-color:#00c8ff;box-shadow:0 0 0 3px rgba(0,200,255,.2);}
+.type-input-race.input-ok{border-color:#4ade80!important;box-shadow:0 0 0 3px rgba(74,222,128,.25)!important;}
+.type-input-race.input-bad{border-color:#f87171!important;box-shadow:0 0 0 3px rgba(248,113,113,.25)!important;}
+.input-check{position:absolute;right:22px;bottom:22px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:#22c55e;color:#fff;opacity:0;transform:scale(.6);transition:all .2s;}
+.input-check.show{opacity:1;transform:scale(1);}
+.score-popup{position:absolute;font-size:1.4rem;font-weight:900;pointer-events:none;z-index:50;animation:scoreFloat 1.2s ease forwards;text-shadow:0 2px 8px rgba(0,0,0,.6);}
+@keyframes scoreFloat{0%{opacity:1;transform:translateY(0) scale(1);}60%{opacity:1;transform:translateY(-55px) scale(1.25);}100%{opacity:0;transform:translateY(-90px) scale(.8);}}
+
+/* ══ COMBO EFFECT ══ */
+.combo-popup{position:absolute;pointer-events:none;z-index:60;text-align:center;animation:comboFloat 1.6s ease forwards;}
+@keyframes comboFloat{
+  0%  {opacity:0;transform:translate(-50%,0) scale(.5);}
+  15% {opacity:1;transform:translate(-50%,-20px) scale(1.3);}
+  60% {opacity:1;transform:translate(-50%,-60px) scale(1.1);}
+  100%{opacity:0;transform:translate(-50%,-100px) scale(.8);}
+}
+.combo-fire{font-size:2.2rem;display:block;}
+.combo-text{font-size:1.5rem;font-weight:900;color:#fff;text-shadow:0 0 12px #ff6600,0 0 24px #ff9900,0 2px 6px rgba(0,0,0,.8);letter-spacing:.04em;}
+.combo-mult-text{font-size:1rem;font-weight:800;color:#ffd700;text-shadow:0 0 8px #ffaa00;}
+
+/* ══ Result ══ */
+.result-hero{text-align:center;margin-bottom:1.5rem;}
+.result-hero h2{font-size:1.6rem;font-weight:700;}
+.result-hero p{color:var(--muted);font-size:14px;margin-top:4px;}
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow-y:auto;max-height:400px;margin-bottom:1rem;}
+.rres{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--border);}
+.rres:last-child{border-bottom:none;}
+.rres.is-me{background:var(--accent-dim);}
+.rk{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+.rk1{background:rgba(248,197,55,.2);color:var(--gold)}.rk2{background:rgba(180,180,180,.15);color:#aaa}.rk3{background:rgba(180,100,50,.15);color:#cd7f32}.rko{background:var(--surface2);color:var(--muted)}
+.rres-name{flex:1;font-size:13px;font-weight:600;}
+.rres-score{font-size:15px;font-weight:700;color:var(--accent);}
+.rres-wpm{font-size:11px;color:var(--muted);}
+/* Team result */
+.team-result-card{border-radius:16px;padding:1rem;margin-bottom:1rem;text-align:center;}
+.team-result-card.red{background:rgba(220,38,38,.1);border:2px solid rgba(220,38,38,.4);}
+.team-result-card.blue{background:rgba(30,64,175,.1);border:2px solid rgba(30,64,175,.4);}
+.team-result-name{font-size:1.1rem;font-weight:800;margin-bottom:4px;}
+.team-result-score{font-size:2rem;font-weight:900;}
+.team-result-card.red .team-result-score{color:#dc2626;}
+.team-result-card.blue .team-result-score{color:#1d4ed8;}
+.team-results-wrap{display:flex;gap:12px;margin-bottom:1rem;}
+
+/* ══ COVER / MODE SCREEN ══ */
+#screen-mode{display:none;pointer-events:none;}
+#screen-mode.active{padding:0;display:block;min-height:unset;pointer-events:auto;}
+.cover-backdrop{
+  position:fixed;inset:0;z-index:10;
+  background:linear-gradient(180deg,#fff9c4,#b3e5fc,#f8bbd0);
+  display:flex;align-items:center;justify-content:center;
+}
+#screen-mode:not(.active) .cover-backdrop{
+  display:none !important;
+  pointer-events:none !important;
+  visibility:hidden !important;
+}
+.cover-wrap{
+  position:relative;
+  width:85%;height:85vh;
+  border-radius:26px;overflow:hidden;
+  background:#000;
+  box-shadow:0 24px 70px rgba(0,0,0,.4);
+  display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;
+  padding:0 2.5rem 3rem 0;
+}
+.cover-wrap::before{
+  content:'';
+  position:absolute;inset:0;
+  background:url('cover-bg.jpg') center center/cover no-repeat;
+  z-index:0;
+}
+.cover-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(
+    135deg,
+    rgba(0,0,0,.08) 0%,
+    rgba(0,0,0,.0) 50%,
+    rgba(0,0,0,.45) 100%
+  );
+  z-index:0;
+}
+.cover-top{
+  position:absolute;top:1.2rem;left:50%;transform:translateX(-50%);
+  z-index:2;text-align:center;
+}
+.cover-sub{
+  font-size:1rem;
+  font-weight:800;
+  color:#fff;
+  background:rgba(0,0,0,.52);
+  border:2px solid rgba(255,255,255,.28);
+  border-radius:50px;
+  padding:.35rem 1.2rem;
+  backdrop-filter:blur(6px);
+  letter-spacing:.03em;
+  text-shadow:0 2px 6px rgba(0,0,0,.9);
+  white-space:nowrap;
+}
+.cover-btns{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  width:auto;max-width:240px;
+}
+.cover-btn-join{
+  width:220px;height:50px;
+  border:none;border-radius:16px;
+  background:linear-gradient(135deg,#ff6ec7,#ff2070);
+  color:#fff;
+  font-size:1.05rem;font-weight:900;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 4px 20px rgba(255,32,112,.6),0 2px 6px rgba(0,0,0,.5);
+  border:2px solid rgba(255,255,255,.3);
+  transition:transform .15s,box-shadow .15s;
+  letter-spacing:.02em;
+  text-shadow:0 1px 4px rgba(0,0,0,.5);
+  animation:btnGlow 2.2s ease-in-out infinite;
+}
+.cover-btn-join:hover{transform:scale(1.04);box-shadow:0 6px 28px rgba(255,32,112,.85);}
+@keyframes btnGlow{
+  0%,100%{box-shadow:0 4px 20px rgba(255,32,112,.6),0 2px 6px rgba(0,0,0,.5);}
+  50%{box-shadow:0 4px 30px rgba(255,32,112,.95),0 0 0 5px rgba(255,110,199,.18);}
+}
+.cover-btn-host{
+  width:220px;height:42px;
+  border:none;border-radius:14px;
+  background:rgba(10,15,50,.72);
+  color:#fff;
+  font-size:.92rem;font-weight:800;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  border:2px solid rgba(100,160,255,.45);
+  backdrop-filter:blur(12px);
+  box-shadow:0 3px 14px rgba(0,0,0,.5);
+  transition:transform .15s,background .2s;
+  letter-spacing:.02em;
+}
+.cover-btn-host:hover{transform:scale(1.03);background:rgba(25,45,120,.88);}
+.cover-btn-icon{font-size:1.15rem;line-height:1;}
+.cover-err{position:absolute;bottom:.6rem;right:0;color:#ff8888;font-size:.8rem;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.9);}
+
+@media(max-width:480px){
+  .cover-wrap{padding:0 1.2rem 2rem 0;}
+  .cover-btn-join,.cover-btn-host{width:185px;}
+  .cover-btn-join{height:46px;font-size:.95rem;}
+  .cover-btn-host{height:38px;font-size:.85rem;}
+  .charpick-wrap{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;}
+  .charpick-left{grid-column:1;grid-row:1;flex-direction:row;padding:.6rem;border-right:none;border-bottom:1px solid rgba(255,255,255,0.1);justify-content:flex-start;gap:10px;}
+  .charpick-right{grid-column:1;grid-row:2/5;}
+  .char-preview-frame{width:80px;height:96px;}
+  .char-preview-img{width:64px;height:80px;}
+}
+  .lesson-grid{grid-template-columns:1fr 1fr;}
+  .race-lb{width:175px;}
+  .word-bubble.target{font-size:3.6rem;padding:8px 24px;}
+  .char-grid{grid-template-columns:repeat(7,1fr);gap:5px;}
+  .char-card .char-img{width:52px;height:64px;}
+  .char-card .char-emoji{font-size:1.9rem;}
+}
+</style>
+</head>
+<body>
+<div id="loading-overlay" style="position:fixed;inset:0;z-index:9999;background:#0a0e2a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .4s ease;">
+  <div style="width:52px;height:52px;border-radius:50%;border:5px solid rgba(255,255,255,.15);border-top-color:#ff2070;animation:loadSpin .8s linear infinite;"></div>
+  <div style="color:#fff;font-weight:800;font-size:1rem;letter-spacing:.02em;">⌨️ กำลังโหลดเกม...</div>
+</div>
+<style>@keyframes loadSpin{to{transform:rotate(360deg);}}</style>
+<header>
+  <div class="logo">⌨️ type<span>race</span></div>
+  <div class="conn-status"><div class="dot" id="conn-dot"></div><span id="conn-label">กำลังเชื่อมต่อ...</span></div>
+</header>
+<main>
+
+<!-- MODE SELECT -->
+<div class="screen active" id="screen-mode">
+  <div class="cover-backdrop">
+  <div class="cover-wrap">
+    <div class="cover-overlay"></div>
+    <!-- Title -->
+    <div class="cover-top">
+      <div class="cover-sub">🎮 เล่นพร้อมกันได้สูงสุด 45 คน</div>
+    </div>
+    <!-- Buttons -->
+    <div class="cover-btns">
+      <button class="cover-btn-join" onclick="choosePlayer()">
+        <span class="cover-btn-icon">🎮</span>
+        <span class="cover-btn-text">เข้าร่วมแข่งขัน</span>
+      </button>
+      <button class="cover-btn-host" onclick="chooseHost()" id="host-btn">
+        <span class="cover-btn-icon">🖥️</span>
+        <span class="cover-btn-text">ผู้ควบคุมเกม</span>
+      </button>
+    </div>
+    <div class="err cover-err" id="mode-error"></div>
+  </div>
+  </div>
+</div>
+
+<!-- CHARACTER PICK -->
+<div class="screen" id="screen-char-pick" style="padding:0;">
+<div class="charpick-wrap">
+  <!-- ซ้าย: preview ใหญ่ -->
+  <div class="charpick-left">
+    <div class="charpick-title">🎭 เลือกตัวละคร</div>
+    <div class="charpick-sub">เลือกทีมและตัวละครที่ชอบ</div>
+    <div class="char-preview-area" id="char-preview-area">
+      <div class="char-preview-frame">
+        <img class="char-preview-img" id="preview-img" src="" alt=""/>
+      </div>
+      <div class="char-preview-name" id="preview-name">เลือกตัวละครด้านขวา</div>
+      <div class="char-preview-badge blue" id="preview-badge">ทีมน้ำเงิน</div>
+    </div>
+    <button class="charpick-confirm-btn" id="confirm-char-btn" onclick="confirmCharacter()" disabled>✅ เลือกตัวละครนี้!</button>
+  </div>
+  <!-- ขวา: tabs + grid -->
+  <div class="charpick-right">
+    <div class="team-tabs" id="dynamic-team-tabs">
+      <!-- populated by buildTeamTabs() -->
+    </div>
+    <div class="char-grid" id="char-grid"></div>
+  </div>
+</div>
+</div>
+
+<!-- PLAYER LOBBY -->
+<div class="screen" id="screen-lobby">
+  <div class="hero"><h1>🏁 แข่งพิมพ์ดีด</h1><p>ใส่ชื่อแล้วรอผู้ควบคุมกดเริ่ม</p></div>
+  <div class="card" id="join-card">
+    <label>ชื่อของคุณ</label>
+    <div class="input-row">
+      <input type="text" id="name-input" placeholder="ใส่ชื่อ..." maxlength="15" autocomplete="off"/>
+      <button class="btn btn-primary" onclick="joinGame()">เข้าร่วม</button>
+    </div>
+    <div class="err" id="error-msg"></div>
+  </div>
+  <div class="plist">
+    <div class="plist-header"><span>ผู้เล่นในห้อง</span><span id="count-label">0 / 45</span></div>
+    <div class="plist-body" id="player-list-el"></div>
+  </div>
+  <p class="tip" id="joined-tip" style="display:none;">✅ เข้าร่วมแล้ว — รอผู้ควบคุมเกมกดเริ่ม...</p>
+</div>
+
+<!-- HOST LOBBY -->
+<div class="screen" id="screen-host-lobby">
+  <div class="hero"><h1>🖥️ ควบคุมเกม</h1><p>ตั้งค่า → เลือกบทเรียน → กดเริ่ม</p></div>
+  <div class="card">
+    <div style="text-align:center;padding:1rem;">
+      <div class="host-big-num" id="host-count-num">0</div>
+      <div class="host-big-sub">ผู้เล่นเข้าร่วม / <span id="host-count-max">45</span></div>
+    </div>
+    <div class="plist" style="margin-bottom:0;">
+      <div class="plist-header"><span>รายชื่อผู้เล่น</span></div>
+      <div class="plist-body" id="host-player-list"></div>
+    </div>
+  </div>
+
+  <!-- ⏱ เลือกเวลา -->
+  <div class="card">
+    <label style="margin-bottom:8px;">⏱️ เวลาแข่ง</label>
+    <div class="dur-row">
+      <button class="dur-btn" id="dur-60"  onclick="setDuration(60)">1 นาที</button>
+      <button class="dur-btn selected" id="dur-120" onclick="setDuration(120)">2 นาที</button>
+      <button class="dur-btn" id="dur-180" onclick="setDuration(180)">3 นาที</button>
+      <button class="dur-btn" id="dur-300" onclick="setDuration(300)">5 นาที</button>
+    </div>
+
+    <!-- 🔗 บทเรียนต่อเนื่อง -->
+    <label style="margin-bottom:8px;">📚 โหมดบทเรียน</label>
+    <div class="toggle-row">
+      <button class="toggle-btn selected" id="lm-single" onclick="setLessonMode('single')">📖 บทเดียว</button>
+      <button class="toggle-btn" id="lm-cont"   onclick="setLessonMode('continuous')">🔗 ต่อเนื่องทุกบท</button>
+    </div>
+
+    <!-- 👥 ทีม -->
+    <label style="margin-bottom:8px;">👥 โหมดทีม</label>
+    <div class="team-row">
+      <button class="team-none-btn selected" id="tm-none" onclick="setTeamMode(false)">🚫 ไม่มีทีม</button>
+      <button class="team-red-btn" id="tm-teams" onclick="setTeamMode(true)">🏆 เปิดโหมดทีม</button>
+    </div>
+    <div id="team-config-panel" style="display:none;background:var(--surface2);border-radius:12px;padding:12px;margin-bottom:1rem;border:1.5px solid var(--border);"></div>
+  </div>
+
+  <div class="card">
+    <label style="margin-bottom:10px;">📚 เลือกบทเรียน</label>
+    <div class="lesson-grid" id="lesson-grid"></div>
+    <label style="margin-bottom:8px;margin-top:4px;">🎯 เลือกโหมด</label>
+    <div class="mode-row">
+      <button class="mode-btn" id="mode-words-btn" onclick="selectMode('words')">📝 คำศัพท์</button>
+      <button class="mode-btn" id="mode-sent-btn" onclick="selectMode('sentences')">💬 ประโยค</button>
+    </div>
+    <div class="selected-info" id="selected-info" style="display:none;"></div>
+  </div>
+  <button class="btn btn-primary btn-full" style="height:52px;margin-bottom:.75rem;" id="host-start-btn" onclick="hostStart()" disabled>▶️ เริ่มเกม</button>
+  <button class="btn btn-ghost btn-full" style="height:42px;margin-bottom:.75rem;border-color:#7c3aed;color:#7c3aed;" onclick="openAdminPanel()">🔐 จัดการบทเรียน (Admin)</button>
+  <p class="tip">ต้องเลือกบทเรียนและโหมดก่อนจึงจะเริ่มได้</p>
+</div>
+
+<!-- HOST RACE LIVE -->
+<div class="screen" id="screen-host-race">
+  <div style="margin-bottom:1rem;">
+    <div class="host-race-wrap">
+      <div class="host-timer-bar">
+        <div class="host-timer" id="host-timer-el">2:00</div>
+        <div style="font-size:13px;color:var(--muted);">ผู้แข่งขัน <strong id="host-race-count" style="color:var(--accent);">0</strong> คน</div>
+      </div>
+      <!-- team score display -->
+      <div id="host-team-scores" style="display:none;margin-bottom:.75rem;display:flex;gap:12px;">
+        <div style="flex:1;background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.3);border-radius:10px;padding:8px;text-align:center;">
+          <div style="font-size:10px;color:#dc2626;font-weight:700;">🔴 ทีมแดง</div>
+          <div style="font-size:1.4rem;font-weight:900;color:#dc2626;" id="host-red-score">0</div>
+        </div>
+        <div style="flex:1;background:rgba(30,64,175,.1);border:1px solid rgba(30,64,175,.3);border-radius:10px;padding:8px;text-align:center;">
+          <div style="font-size:10px;color:#1d4ed8;font-weight:700;">🔵 ทีมน้ำเงิน</div>
+          <div style="font-size:1.4rem;font-weight:900;color:#1d4ed8;" id="host-blue-score">0</div>
+        </div>
+      </div>
+      <table class="host-live-table">
+        <thead><tr><th class="col-rank">#</th><th></th><th>ชื่อ</th><th></th><th class="col-score">คะแนน</th><th class="col-wpm">WPM</th></tr></thead>
+        <tbody id="host-live-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- COUNTDOWN -->
+<div class="screen" id="screen-countdown">
+  <div class="countdown-wrap">
+    <div class="count-num" id="count-num">3</div>
+    <div class="count-label">เตรียมนิ้ว... เกมกำลังจะเริ่ม!</div>
+  </div>
+</div>
+
+<!-- LOBBY RACE SCREEN (รอผู้เล่นบนสนาม) -->
+<div class="screen" id="screen-lobby-race">
+  <div class="lobby-race-wrap">
+    <div class="lobby-race-overlay"></div>
+    <div class="lobby-waiting-badge">⏳ รอผู้ควบคุมเกมกดเริ่ม...</div>
+    <div class="lobby-count-badge" id="lobby-race-count">👥 ผู้เล่น 0 คน</div>
+    <div class="lobby-race-runners" id="lobby-race-runners"></div>
+  </div>
+</div>
+
+<!-- RACE SCREEN -->
+<div class="screen" id="screen-race">
+  <div class="race-wrap" id="race-wrap">
+    <div class="sky-layer">
+      <div class="cloud-obj c1"><div class="cloud-shape"></div></div>
+      <div class="cloud-obj c2"><div class="cloud-shape"></div></div>
+      <div class="cloud-obj c3"><div class="cloud-shape"></div></div>
+      <div class="cloud-obj c4"><div class="cloud-shape"></div></div>
+    </div>
+    <div class="stands"></div>
+    <div class="stands-crowd"></div>
+    <canvas id="track-svg-canvas"></canvas>
+    <div class="runners-layer" id="runners-layer"></div>
+    <div class="word-bubble-area" id="word-bubble-area" style="display:none;"></div>
+    <!-- TOP WORD/SENTENCE DISPLAY -->
+    <div class="word-top-display" id="word-top-display">
+      <div class="word-top-box" id="word-top-box">
+        <div class="single-word" id="word-top-content">...</div>
+      </div>
+    </div>
+    <!-- Timer แยกออกมาอยู่บนสุดกลางจอ ไม่ทับ HUD อื่น -->
+    <div id="timer-center-wrap" style="position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:48;pointer-events:none;">
+      <div class="hud-timer" id="timer-el" style="font-size:1.8rem;padding:8px 24px;gap:10px;box-shadow:0 4px 20px rgba(0,0,0,.5);">
+        <span class="hud-timer-icon" style="font-size:1.3rem;">🕐</span>
+        <span id="timer-text">2:00</span>
+      </div>
+    </div>
+    <!-- มุมบนขวา: Combo + ความแม่น + WPM -->
+    <div id="hud-wpm-acc-box" class="hud-wpm-acc" style="position:absolute;top:8px;right:.75rem;z-index:48;pointer-events:none;display:flex;flex-direction:row;align-items:center;gap:14px;padding:10px 20px;">
+      <div id="hud-combo" class="hud-combo" style="background:none;border:none;box-shadow:none;backdrop-filter:none;padding:0;min-width:unset;text-align:center;">
+        <div class="combo-label">COMBO</div>
+        <div class="combo-val" id="hud-combo-count">0</div>
+        <div class="combo-mult" id="hud-combo-mult"></div>
+      </div>
+      <div style="width:1px;height:48px;background:rgba(255,255,255,.25);flex-shrink:0;"></div>
+      <div style="text-align:right;">
+        <div class="hud-acc-val" id="hud-acc">100%</div>
+        <div class="hud-wpm-lbl">ความแม่น</div>
+        <div class="hud-wpm-val" id="hud-wpm">0</div>
+        <div class="hud-wpm-lbl">WPM</div>
+      </div>
+    </div>
+    <div class="race-hud-top" style="top:8px;transform:none;align-items:flex-start;pointer-events:none;">
+      <div id="hud-left-col"></div>
+    </div>
+    <div class="race-lb" id="race-lb"><div class="race-lb-title">🏅 อันดับ</div></div>
+    <!-- Team score bar -->
+    <div class="team-hud" id="team-hud" style="display:none;">
+      <div class="team-scores" id="team-hud-scores" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;"></div>
+      <div class="team-bar-wrap" id="team-hud-bars" style="margin-top:4px;"></div>
+    </div>
+    <div class="typing-panel" id="typing-panel">
+      <div style="position:relative;">
+        <input class="type-input-race" id="type-input" placeholder="พิมพ์ที่นี่..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+        <div class="input-check" id="input-check">✓</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="screen-result">
+  <div class="result-hero"><h2>🏆 ผลการแข่งขัน</h2><p>หมดเวลาแล้ว!</p></div>
+  <div id="team-results-section" style="display:none;">
+    <div class="team-results-wrap" id="team-results-cards" style="flex-wrap:wrap;gap:8px;"></div>
+    <div id="team-winner-banner" style="text-align:center;font-size:1.3rem;font-weight:900;margin-bottom:1rem;padding:12px;border-radius:12px;background:rgba(255,200,0,.15);border:2px solid rgba(255,200,0,.3);"></div>
+  </div>
+  <div class="result-card" id="result-list"></div>
+  <button class="btn btn-ghost btn-full" style="margin-bottom:8px;display:none;" id="restart-btn" onclick="sendMsg({type:'restart'})">🔄 เล่นใหม่</button>
+  <button class="btn btn-primary btn-full" style="display:none;" id="reset-btn" onclick="resetToHome()">🧹 รีเซ็ต (ล้างทั้งหมด)</button>
+  <p class="tip" id="result-wait-tip" style="display:none;">รอผู้ควบคุมเกมกด "เล่นใหม่" หรือ "รีเซ็ต"...</p>
+</div>
+
+<!-- ADMIN PANEL MODAL -->
+<div id="admin-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);overflow-y:auto;">
+  <div style="max-width:700px;margin:2rem auto;background:var(--surface);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden;">
+    <!-- Header -->
+    <div style="background:linear-gradient(135deg,#7c3aed,#4f46e5);padding:1.2rem 1.5rem;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:1.2rem;font-weight:900;color:#fff;">🔐 จัดการบทเรียน (Admin)</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.7);margin-top:2px;">รหัสผ่าน: 2516</div>
+      </div>
+      <button onclick="closeAdminPanel()" style="background:rgba(255,255,255,.2);border:none;border-radius:10px;padding:8px 14px;color:#fff;font-size:14px;cursor:pointer;">✕ ปิด</button>
+    </div>
+    <!-- Login -->
+    <div id="admin-login" style="padding:2rem;text-align:center;">
+      <div style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--text);">ใส่รหัสผ่าน Admin</div>
+      <div style="display:flex;gap:8px;max-width:300px;margin:0 auto;">
+        <input type="password" id="admin-code-input" placeholder="รหัสผ่าน..." maxlength="10"
+          style="flex:1;height:44px;border-radius:10px;border:2px solid var(--border);padding:0 14px;font-size:16px;font-weight:700;letter-spacing:4px;background:var(--surface2);color:var(--text);"
+          onkeydown="if(event.key==='Enter')verifyAdmin()"/>
+        <button onclick="verifyAdmin()" class="btn btn-primary" style="padding:0 18px;">เข้าสู่ระบบ</button>
+      </div>
+      <div id="admin-login-err" style="color:var(--red);font-size:13px;margin-top:8px;min-height:18px;"></div>
+    </div>
+    <!-- Main panel (shown after login) -->
+    <div id="admin-main" style="display:none;padding:1.2rem 1.5rem;">
+      <!-- Toolbar -->
+      <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;">
+        <button onclick="adminAddLesson()" style="flex:1;min-width:120px;height:40px;border:none;border-radius:10px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:700;cursor:pointer;font-size:13px;">➕ เพิ่มบทเรียน</button>
+        <button onclick="adminResetLessons()" style="height:40px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--muted);font-size:13px;cursor:pointer;">🔄 รีเซตเป็นค่าเริ่มต้น</button>
+      </div>
+      <!-- Lessons list -->
+      <div id="admin-lessons-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN ADD WORD POPUP -->
+<div id="admin-word-popup" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;">
+  <div style="background:var(--surface);border-radius:16px;padding:1.5rem;width:90%;max-width:480px;box-shadow:0 10px 40px rgba(0,0,0,.4);">
+    <div style="font-size:1rem;font-weight:800;margin-bottom:1rem;" id="admin-word-popup-title">เพิ่มคำ</div>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:12px;margin-bottom:4px;">เพิ่มทีละคำ</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="admin-single-word" placeholder="พิมพ์คำที่ต้องการเพิ่ม..." maxlength="50"
+          style="flex:1;height:40px;border-radius:8px;border:1.5px solid var(--border);padding:0 12px;font-size:14px;background:var(--surface2);color:var(--text);"
+          onkeydown="if(event.key==='Enter')adminAddSingleWord()"/>
+        <button onclick="adminAddSingleWord()" class="btn btn-primary" style="padding:0 14px;">เพิ่ม</button>
+      </div>
+    </div>
+    <div>
+      <label style="font-size:12px;margin-bottom:4px;">เพิ่มหลายคำพร้อมกัน (แต่ละบรรทัด = 1 คำ)</label>
+      <textarea id="admin-bulk-words" rows="5" placeholder="คำ1&#10;คำ2&#10;คำ3&#10;..."
+        style="width:100%;border-radius:8px;border:1.5px solid var(--border);padding:8px 12px;font-size:13px;background:var(--surface2);color:var(--text);resize:vertical;"></textarea>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button onclick="adminBulkAddWords()" class="btn btn-primary" style="flex:1;height:40px;">บันทึกทั้งหมด</button>
+      <button onclick="closeWordPopup()" class="btn btn-ghost" style="height:40px;padding:0 16px;">ยกเลิก</button>
+    </div>
+    <div id="admin-word-msg" style="font-size:12px;margin-top:8px;min-height:16px;color:var(--green);"></div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════
+// CHARACTER DATA
+// ══════════════════════════════════════════
+const CHARACTERS = [
+  {id:1,  name:'นักแข่ง 1',  frontImg:'2.png',  backImg:'1.png',  color:'#f59e0b'},
+  {id:2,  name:'นักแข่ง 2',  frontImg:'4.png',  backImg:'3.png',  color:'#ef4444'},
+  {id:3,  name:'นักแข่ง 3',  frontImg:'6.png',  backImg:'5.png',  color:'#3b82f6'},
+  {id:4,  name:'นักแข่ง 4',  frontImg:'8.png',  backImg:'7.png',  color:'#10b981'},
+  {id:5,  name:'นักแข่ง 5',  frontImg:'10.png', backImg:'9.png',  color:'#8b5cf6'},
+  {id:6,  name:'นักแข่ง 6',  frontImg:'12.png', backImg:'11.png', color:'#f97316'},
+  {id:7,  name:'นักแข่ง 7',  frontImg:'14.png', backImg:'13.png', color:'#06b6d4'},
+  {id:8,  name:'นักแข่ง 8',  frontImg:'16.png', backImg:'15.png', color:'#ec4899'},
+  {id:9,  name:'นักแข่ง 9',  frontImg:'18.png', backImg:'17.png', color:'#84cc16'},
+  {id:10, name:'นักแข่ง 10', frontImg:'20.png', backImg:'19.png', color:'#f43f5e'},
+  {id:11, name:'นักแข่ง 11', frontImg:'22.png', backImg:'21.png', color:'#a78bfa'},
+  {id:12, name:'นักแข่ง 12', frontImg:'24.png', backImg:'23.png', color:'#fb923c'},
+  {id:13, name:'นักแข่ง 13', frontImg:'26.png', backImg:'25.png', color:'#34d399'},
+  {id:14, name:'นักแข่ง 14', frontImg:'28.png', backImg:'27.png', color:'#60a5fa'},
+];
+
+let currentTeam = '1';
+let selectedCharIdx = null;
+
+function buildCharGrid(){
+  const grid = document.getElementById('char-grid');
+  grid.innerHTML = CHARACTERS.map((c,i) => `
+    <div class="char-card${selectedCharIdx===i?' selected':''}"
+         onclick="selectChar(${i})" id="char-card-${i}">
+      <img class="char-img" src="${c.frontImg}" alt="${c.name}" loading="lazy"/>
+      <span class="char-name">${c.name}</span>
+    </div>
+  `).join('');
+}
+
+function switchTeam(t){
+  ensureAudio();playGenderSwitch();
+  currentTeam=t;
+  buildTeamTabs();
+}
+
+function buildTeamTabs(){
+  const wrap=document.getElementById('dynamic-team-tabs');
+  if(!wrap)return;
+  const tc=state.teamConfig||{};
+  const teamIds=Object.keys(tc).sort((a,b)=>Number(a)-Number(b));
+  if(!state.teams||teamIds.length===0){wrap.innerHTML='<div style="font-size:12px;color:rgba(255,255,255,.4);padding:8px;">เปิดโหมดทีมที่หน้าโฮสต์</div>';return;}
+  if(!tc[currentTeam])currentTeam=teamIds[0];
+  wrap.innerHTML=teamIds.map(tid=>{
+    const tm=tc[tid];const active=currentTeam===tid;
+    return`<button onclick="switchTeam('${tid}')" style="flex:1;min-width:60px;max-width:130px;height:40px;border:none;border-radius:10px;cursor:pointer;font-size:11px;font-weight:800;
+      background:${active?tm.color:'rgba(255,255,255,.08)'};color:${active?'#fff':'rgba(255,255,255,.5)'};
+      box-shadow:${active?`0 3px 12px ${tm.color}88`:''};
+      transform:${active?'scale(1.05)':'scale(1)'};transition:all .15s;">${tm.name}</button>`;
+  }).join('');
+  const badge=document.getElementById('preview-badge');
+  const curTm=tc[currentTeam];
+  if(badge&&curTm){badge.style.background=curTm.color;badge.style.color='#fff';badge.textContent=curTm.name;badge.className='char-preview-badge';}
+}
+
+function selectChar(idx){
+  ensureAudio();selectedCharIdx=idx;
+  const c=CHARACTERS[idx];
+  const previewEl=document.getElementById('preview-img');
+  previewEl.style.transform='scale(0)';
+  setTimeout(()=>{
+    previewEl.src=c.frontImg;
+    previewEl.style.transition='transform .25s cubic-bezier(.34,1.56,.64,1)';
+    previewEl.style.transform='scale(1)';
+  },120);
+  document.getElementById('preview-name').textContent=c.name;
+  document.getElementById('confirm-char-btn').disabled=false;
+  document.querySelectorAll('.char-card').forEach((el,i)=>el.classList.toggle('selected',i===idx));
+  const card=document.getElementById('char-card-'+idx);
+  if(card){const rect=card.getBoundingClientRect();spawnSparkles(rect.left+rect.width/2,rect.top+rect.height/2);}
+  playSelectChar();
+}
+
+function spawnSparkles(x,y){
+  const SPARKS=['✨','⭐','💫','🌟','✦'];
+  for(let i=0;i<6;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');el.className='sparkle';
+      el.textContent=SPARKS[Math.floor(Math.random()*SPARKS.length)];
+      const angle=Math.random()*360,dist=30+Math.random()*50;
+      el.style.left=(x+Math.cos(angle*Math.PI/180)*dist)+'px';
+      el.style.top=(y+Math.sin(angle*Math.PI/180)*dist)+'px';
+      el.style.fontSize=(.8+Math.random()*.8)+'rem';
+      document.body.appendChild(el);setTimeout(()=>el.remove(),700);
+    },i*60);
+  }
+}
+
+function confirmCharacter(){
+  if(selectedCharIdx===null)return;
+  ensureAudio();playConfirmChar();
+  const c=CHARACTERS[selectedCharIdx];
+  const tc=state.teamConfig||{};
+  const curTm=tc[currentTeam]||{name:`ทีม ${currentTeam}`,color:'#6b7280'};
+  window._chosenEmoji=c.frontImg;window._chosenColor=c.color;window._chosenName=c.name;
+  window._chosenBackImg=c.backImg;window._chosenFrontImg=c.frontImg;window._chosenTeam=currentTeam;
+  show('lobby');
+  document.getElementById('join-card').insertAdjacentHTML('afterbegin',`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;
+      background:rgba(255,255,255,.6);border-radius:12px;padding:8px 14px;
+      border:2px solid ${c.color}44;">
+      <img src="${c.frontImg}" style="width:52px;height:64px;object-fit:contain;"/>
+      <div>
+        <div style="font-weight:700;font-size:14px;">${c.name}</div>
+        <div style="font-size:11px;color:#fff;background:${curTm.color};border-radius:6px;padding:2px 8px;display:inline-block;margin-top:3px;">${curTm.name}</div>
+      </div>
+      <button onclick="rePickChar()" style="margin-left:auto;background:none;border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;">เปลี่ยน</button>
+    </div>
+  `);
+}
+
+function rePickChar(){
+  const prev=document.getElementById('join-card').querySelector('div');
+  if(prev)prev.remove();
+  show('char-pick');
+}
+
+// ══════════════════════════════════════════
+// SOUND ENGINE
+// ══════════════════════════════════════════
+const AudioCtx=window.AudioContext||window.webkitAudioContext;
+let audioCtx=null;
+function ensureAudio(){if(!audioCtx)audioCtx=new AudioCtx();if(audioCtx.state==='suspended')audioCtx.resume();}
+function playTone(freq,type,dur,vol,startFreq){
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination);
+  o.type=type||'sine';
+  if(startFreq){o.frequency.setValueAtTime(startFreq,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(freq,audioCtx.currentTime+dur*.4);}
+  else{o.frequency.value=freq;}
+  g.gain.setValueAtTime(vol||.15,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
+  o.start();o.stop(audioCtx.currentTime+dur+.01);
+}
+function playGenderSwitch(){playTone(600,'sine',.15,.12,300);setTimeout(()=>playTone(900,'sine',.12,.08),100);}
+function playSelectChar(){playTone(523,'triangle',.08,.2);setTimeout(()=>playTone(784,'triangle',.12,.18),80);setTimeout(()=>playTone(1047,'sine',.18,.15),180);}
+function playConfirmChar(){[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>playTone(f,'triangle',.22,.18),i*70));if(navigator.vibrate)navigator.vibrate([30,20,30]);}
+function playCorrect(){ensureAudio();playTone(1320,'sine',.13,.18,880);}
+function playWordComplete(){ensureAudio();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,'triangle',.25,.15),i*60));}
+function playWrong(){
+  ensureAudio();
+  if(navigator.vibrate) navigator.vibrate([60,20,60]);
+  // เสียง buzz ต่ำ — ดังขึ้น 3 เท่า
+  const o1=audioCtx.createOscillator(),g1=audioCtx.createGain();
+  o1.connect(g1);g1.connect(audioCtx.destination);
+  o1.type='sawtooth';o1.frequency.setValueAtTime(180,audioCtx.currentTime);
+  o1.frequency.exponentialRampToValueAtTime(60,audioCtx.currentTime+0.20);
+  g1.gain.setValueAtTime(.66,audioCtx.currentTime);
+  g1.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+0.25);
+  o1.start();o1.stop(audioCtx.currentTime+0.28);
+  // เสียง "ผิด" สูงแวบ — ดังขึ้น 3 เท่า
+  const o2=audioCtx.createOscillator(),g2=audioCtx.createGain();
+  o2.connect(g2);g2.connect(audioCtx.destination);
+  o2.type='square';o2.frequency.setValueAtTime(440,audioCtx.currentTime+0.02);
+  o2.frequency.exponentialRampToValueAtTime(200,audioCtx.currentTime+0.18);
+  g2.gain.setValueAtTime(.30,audioCtx.currentTime+0.02);
+  g2.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+0.22);
+  o2.start(audioCtx.currentTime+0.02);o2.stop(audioCtx.currentTime+0.28);
+  // เสียง thud เพิ่มเติม ให้รู้สึกหนักขึ้น
+  const o3=audioCtx.createOscillator(),g3=audioCtx.createGain();
+  o3.connect(g3);g3.connect(audioCtx.destination);
+  o3.type='sine';o3.frequency.setValueAtTime(120,audioCtx.currentTime);
+  o3.frequency.exponentialRampToValueAtTime(40,audioCtx.currentTime+0.15);
+  g3.gain.setValueAtTime(.45,audioCtx.currentTime);
+  g3.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+0.18);
+  o3.start();o3.stop(audioCtx.currentTime+0.20);
+}
+function playCountdown(){ensureAudio();playTone(440,'sine',.2,.2);}
+function playStart(){ensureAudio();[440,554,659,880].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',.25,.2),i*100));}
+
+// ── COUNTDOWN BEEP ── เสียงแตกต่างตามตัวเลข
+function playCountdownBeep(n){
+  ensureAudio();
+  if(n===3) playTone(330,'sine',.28,.3);          // ต่ำ — ding
+  else if(n===2) playTone(440,'sine',.28,.35);     // กลาง — ding
+  else if(n===1) playTone(550,'sine',.28,.4);      // สูง — ding
+  else {
+    // GO! — fanfare สั้น
+    [659,784,987,1319].forEach((f,i)=>setTimeout(()=>playTone(f,'triangle',.22,.35),i*80));
+  }
+}
+
+// ── BGM SYSTEM ──
+let bgmNodes=[];let bgmRunning=false;let bgmLoop=null;
+let menuBgmRunning=false;let menuBgmLoop=null;let menuBgmNodes=[];
+
+function stopMenuBGM(){
+  menuBgmRunning=false;clearTimeout(menuBgmLoop);
+  menuBgmNodes.forEach(n=>{try{n.stop();}catch(e){}});menuBgmNodes=[];
+}
+
+function playMenuBGM(){
+  ensureAudio();stopMenuBGM();menuBgmRunning=true;
+  // เพลงสนุก energetic ใน key C major, BPM=160
+  const bpm=160, b=60/bpm;
+
+  // melody: โน้ตสนุกกระชับ
+  const mel=[
+    523,659,784,1047,784,659,523,659,
+    587,740,880,1175,880,740,587,740,
+    523,659,784,1047,987,784,659,523,
+    698,880,1047,1319,1175,1047,880,698
+  ];
+  // counter melody (ห้องละ 8 beat)
+  const counter=[
+    262,330,392,0,330,262,0,330,
+    294,370,440,0,370,294,0,370,
+    262,330,392,0,494,392,330,262,
+    349,440,523,0,587,523,440,349
+  ];
+  // bass walk
+  const bass=[131,131,147,131,123,131,147,131];
+  // chord stab (ทุก 2 beats)
+  const chords=[[523,659,784],[587,740,880],[523,659,784],[698,880,1047]];
+
+  function bar(){
+    if(!menuBgmRunning)return;
+    const now=audioCtx.currentTime;
+    const barLen=b*8;
+
+    // Melody — triangle wave สดใส
+    mel.slice(0,32).forEach((f,i)=>{
+      if(!f)return;
+      const barIdx=Math.floor(i/8);
+      const noteIdx=i%8;
+      const t=now+barIdx*barLen+noteIdx*(b*.5);
+      if(barIdx>=4)return;
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.connect(g);g.connect(audioCtx.destination);
+      o.type='triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(.07,t);
+      g.gain.exponentialRampToValueAtTime(.001,t+b*.45);
+      o.start(t);o.stop(t+b*.5);menuBgmNodes.push(o);
+    });
+
+    // Counter melody — sine อ่อนๆ
+    counter.slice(0,32).forEach((f,i)=>{
+      if(!f)return;
+      const barIdx=Math.floor(i/8);
+      const noteIdx=i%8;
+      const t=now+barIdx*barLen+noteIdx*(b*.5);
+      if(barIdx>=4)return;
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.connect(g);g.connect(audioCtx.destination);
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(.04,t);
+      g.gain.exponentialRampToValueAtTime(.001,t+b*.4);
+      o.start(t);o.stop(t+b*.5);menuBgmNodes.push(o);
+    });
+
+    // Bass — sawtooth หนักๆ (4 bars)
+    for(let bar=0;bar<4;bar++){
+      bass.forEach((f,i)=>{
+        const t=now+bar*barLen+i*b;
+        const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+        o.connect(g);g.connect(audioCtx.destination);
+        o.type='sawtooth';o.frequency.value=f;
+        g.gain.setValueAtTime(.10,t);
+        g.gain.exponentialRampToValueAtTime(.001,t+b*.85);
+        o.start(t);o.stop(t+b);menuBgmNodes.push(o);
+      });
+    }
+
+    // Chord stab ทุกต้นห้อง
+    for(let bar=0;bar<4;bar++){
+      const ch=chords[bar%chords.length];
+      [0,b*2,b*4,b*6].forEach(offset=>{
+        const t=now+bar*barLen+offset;
+        ch.forEach(f=>{
+          const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+          o.connect(g);g.connect(audioCtx.destination);
+          o.type='square';o.frequency.value=f;
+          g.gain.setValueAtTime(.025,t);
+          g.gain.exponentialRampToValueAtTime(.001,t+b*.3);
+          o.start(t);o.stop(t+b*.35);menuBgmNodes.push(o);
+        });
+      });
+    }
+
+    // Hi-hat รัว
+    for(let bar=0;bar<4;bar++){
+      [0,1,2,3,4,5,6,7].forEach(i=>{
+        const t=now+bar*barLen+i*b;
+        const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.035,audioCtx.sampleRate);
+        const d=buf.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1);
+        const src=audioCtx.createBufferSource(),g=audioCtx.createGain();
+        const hf=audioCtx.createBiquadFilter();hf.type='highpass';hf.frequency.value=7000;
+        src.buffer=buf;src.connect(hf);hf.connect(g);g.connect(audioCtx.destination);
+        g.gain.setValueAtTime(i%2===0?.06:.03,t);
+        g.gain.exponentialRampToValueAtTime(.001,t+.03);
+        src.start(t);menuBgmNodes.push(src);
+      });
+    }
+
+    // Kick drum ทุกจังหวะที่ 1,3,5,7
+    for(let bar=0;bar<4;bar++){
+      [0,2,4,6].forEach(i=>{
+        const t=now+bar*barLen+i*b;
+        const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+        o.connect(g);g.connect(audioCtx.destination);
+        o.type='sine';o.frequency.setValueAtTime(150,t);
+        o.frequency.exponentialRampToValueAtTime(40,t+.1);
+        g.gain.setValueAtTime(.18,t);
+        g.gain.exponentialRampToValueAtTime(.001,t+.12);
+        o.start(t);o.stop(t+.15);menuBgmNodes.push(o);
+      });
+    }
+
+    menuBgmLoop=setTimeout(bar,(barLen*4-.05)*1000);
+  }
+  bar();
+}
+
+function stopBGM(){
+  bgmRunning=false;clearTimeout(bgmLoop);
+  bgmNodes.forEach(n=>{try{n.stop();}catch(e){}});
+  bgmNodes=[];
+}
+
+function playBGM(){
+  ensureAudio();stopBGM();bgmRunning=true;
+  // melodic loop ที่สนุก มีชีวิตชีวา — สร้างจาก Web Audio เท่านั้น
+  const bpm=148,beat=60/bpm;
+  // bass line pattern (โน้ต Hz)
+  const bassSeq=[98,98,110,98,123,110,98,82];
+  // melody pattern
+  const melSeq=[392,523,659,784,659,523,784,0,523,659,784,987,784,659,523,0];
+  const melDur=beat*.48;
+  let tick=0;
+
+  function scheduleBar(){
+    if(!bgmRunning) return;
+    const now=audioCtx.currentTime;
+    const barLen=beat*8;
+
+    // Bass (pluck)
+    bassSeq.forEach((f,i)=>{
+      if(f===0)return;
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.connect(g);g.connect(audioCtx.destination);
+      o.type='sawtooth';o.frequency.value=f;
+      const t=now+i*beat;
+      g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+beat*.9);
+      o.start(t);o.stop(t+beat);bgmNodes.push(o);
+    });
+
+    // Melody (sine, lighter)
+    melSeq.forEach((f,i)=>{
+      if(f===0)return;
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.connect(g);g.connect(audioCtx.destination);
+      o.type='triangle';o.frequency.value=f;
+      const t=now+i*(beat*.5);
+      g.gain.setValueAtTime(.055,t);g.gain.exponentialRampToValueAtTime(.001,t+melDur*.9);
+      o.start(t);o.stop(t+melDur);bgmNodes.push(o);
+    });
+
+    // Hi-hat (white noise burst)
+    [0,2,4,6].forEach(i=>{
+      const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.045,audioCtx.sampleRate);
+      const d=buf.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1);
+      const src=audioCtx.createBufferSource(),g=audioCtx.createGain();
+      const hf=audioCtx.createBiquadFilter();hf.type='highpass';hf.frequency.value=6000;
+      src.buffer=buf;src.connect(hf);hf.connect(g);g.connect(audioCtx.destination);
+      const t=now+i*beat;
+      g.gain.setValueAtTime(.04,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);
+      src.start(t);bgmNodes.push(src);
+    });
+
+    tick++;bgmLoop=setTimeout(scheduleBar,(barLen-.05)*1000);
+  }
+  scheduleBar();
+}
+
+function playVictoryFanfare(){
+  ensureAudio();stopBGM();
+  // ท่วงทำนองชนะ
+  const seq=[
+    {f:523,t:0},{f:659,t:.12},{f:784,t:.24},{f:1047,t:.36},
+    {f:784,t:.54},{f:1047,t:.66},{f:1319,t:.82},{f:1047,t:1.1},
+    {f:1319,t:1.25},{f:1047,t:1.4},{f:1319,t:1.55}
+  ];
+  seq.forEach(({f,t})=>{
+    setTimeout(()=>{
+      ensureAudio();
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.connect(g);g.connect(audioCtx.destination);
+      o.type='triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(.28,audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.3);
+      o.start();o.stop(audioCtx.currentTime+.32);
+    },t*1000);
+  });
+  // เสียงปรบมือรัว ๆ หลังจาก fanfare จบ
+  setTimeout(()=>playApplause(4000), 1900);
+}
+
+function playApplause(durationMs){
+  ensureAudio();
+  const ctx=audioCtx;
+  const end=ctx.currentTime + durationMs/1000;
+  // สร้าง noise buffer สำหรับเสียงปรบมือ
+  function clap(when){
+    if(when > end) return;
+    const bufLen = ctx.sampleRate * 0.12;
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i=0;i<bufLen;i++){
+      // noise ที่ค่อยๆ หาย (เสียงมือปรบ)
+      data[i] = (Math.random()*2-1) * Math.pow(1 - i/bufLen, 2.5);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    // filter ให้เป็น high-mid เหมือนเสียงมือ
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1200 + Math.random()*800;
+    filter.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.value = 0.3 + Math.random()*0.25;
+    src.connect(filter);filter.connect(g);g.connect(ctx.destination);
+    src.start(when);
+    src.stop(when + 0.15);
+  }
+  // ปรบมือรัว: ช่วงแรกเร็ว ค่อยๆ ช้าลงแล้วเร็วขึ้นใหม่
+  let t = ctx.currentTime + 0.05;
+  while(t < end){
+    // คลัสเตอร์ปรบมือ 2-4 มือพร้อมกัน
+    const cluster = 2 + Math.floor(Math.random()*3);
+    for(let c=0;c<cluster;c++) clap(t + c*0.018 + Math.random()*0.01);
+    // ช่วงห่างระหว่างแต่ละครั้ง 0.08-0.18s (เร็วรัว)
+    t += 0.08 + Math.random()*0.10;
+  }
+}
+function playCombo(mult){
+  ensureAudio();
+  const freqs={2:[523,784,1047],3:[659,880,1319,1568],5:[523,659,784,1047,1319,1568,2093]};
+  const seq=freqs[mult]||freqs[2];
+  seq.forEach((f,i)=>setTimeout(()=>playTone(f,'triangle',.18,.2),i*55));
+}
+
+// ══════════════════════════════════════════
+// TRACK RENDERER
+// ══════════════════════════════════════════
+function drawTrack(canvas){
+  const W=canvas.width,H=canvas.height;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+}
+
+// trackPos: progress 0=ล่าง(เริ่ม) → 1=บน(ชนะ)
+// ตัวละครอยู่ด้านล่างจอตลอด — เลื่อนขึ้นตาม progress
+function trackPos(progress,lane,totalLanes,wrapEl){
+  const W=wrapEl.clientWidth, H=wrapEl.clientHeight;
+  const VP_Y=H*0.10, VP_X=W*0.50;
+  const LANES=Math.max(totalLanes,2);
+
+  // fracY: 1=ล่างสุด(เริ่ม), 0=บน(ชนะ)
+  // ตัวละครเริ่มที่ 92% ของสนาม ค่อยๆขึ้นไป
+  const startFrac=0.92;
+  const fracY = startFrac - progress*(startFrac-0.08);
+
+  const y = VP_Y + (H-VP_Y)*fracY;
+
+  // x จาก lane — แบ่งกว้างตาม perspective ณ y นั้น
+  const xL = VP_X + (0-VP_X)*fracY;
+  const xR = VP_X + (W-VP_X)*fracY;
+  const laneFrac=(lane+0.5)/LANES;
+  const x = xL + (xR-xL)*laneFrac;
+
+  // scale ใหญ่ที่ล่าง เล็กที่บน
+  const scale = 0.12 + 0.88*fracY;
+
+  return{x,y,scale,fracY};
+}
+
+// ══════════════════════════════════════════
+// SPRITE RUNNER (4-frame CSS animation)
+// ══════════════════════════════════════════
+// We generate a tiny sprite sheet using canvas for each character emoji
+const spriteCache = {};
+function buildSpriteSheet(emoji, size){
+  const key = emoji+'_'+size;
+  if(spriteCache[key]) return spriteCache[key];
+  const frames = 4;
+  const c = document.createElement('canvas');
+  c.width = size*frames; c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.font = (size*.78)+'px serif';
+  ctx.textBaseline = 'bottom';
+  // Frame 0: neutral
+  const posY = size*.92;
+  const OFFSETS = [0, size*.06, 0, -size*.06]; // vertical bob
+  for(let f=0;f<frames;f++){
+    ctx.save();
+    ctx.translate(size*f + size/2, posY + OFFSETS[f]);
+    if(f===1||f===3) ctx.scale(1.06,0.94); // squish
+    ctx.fillText(emoji, -size*.39, 0);
+    ctx.restore();
+  }
+  const url = c.toDataURL();
+  spriteCache[key] = url;
+  return url;
+}
+
+// ══════════════════════════════════════════
+// WORD BUBBLES
+// ══════════════════════════════════════════
+const BUBBLE_POS=[{left:'18%',top:'30%'},{left:'50%',top:'14%'},{left:'80%',top:'32%'},{left:'36%',top:'58%'}];
+function renderWordBubbles(cur,extra){
+  const area=document.getElementById('word-bubble-area');if(!area)return;
+  const words=[cur,...extra].filter(Boolean).slice(0,4);
+  area.innerHTML=words.map((w,i)=>{
+    const p=BUBBLE_POS[i]||{left:(10+i*25)+'%',top:'35%'};
+    return`<div class="word-bubble${i===0?' target':''}" style="left:${p.left};top:${p.top};animation-delay:${i*.5}s;">${w}</div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+// STATE & WEBSOCKET
+// ══════════════════════════════════════════
+let ws=null,myId=null,myRole=null;
+let state={phase:'lobby',players:{},playerCount:0,maxPlayers:45,text:'',timeLeft:120,gameDuration:120,countdownVal:3,hostConnected:false,lesson:null,mode:null,lessonMode:'single',teams:false,teamCount:2,teamConfig:{},lessons:[]};
+let charIndex=0,myScore=0,startTime=null;
+let totalTyped=0,correctTyped=0,promptText='';
+let showWrongFlash=false,selectedLesson=null,selectedMode=null;
+// ── word prefetch: ขอคำถัดไปล่วงหน้าเก็บเป็นคิวไว้ 2 คำเสมอ (ไม่ใช่แค่ 1 คำ)
+// เพื่อกันอาการ "..." ค้างนานตอนพิมพ์ผิดรัวๆ ในโหมดคำศัพท์ (คำถูกใช้เร็วกว่าที่ prefetch ทัน โดยเฉพาะตอนเน็ตช้า/คนพร้อมกันเยอะ) ──
+let wordQueue=[],pendingWordRequests=0,waitingForWord=false;
+const WORD_QUEUE_TARGET=2;
+function prefetchNextWord(){
+  if(state.phase!=='racing') return;
+  while(wordQueue.length+pendingWordRequests<WORD_QUEUE_TARGET){
+    pendingWordRequests++;
+    sendMsg({type:'next-text'});
+  }
+}
+function applyNewWord(text){
+  promptText=text;charIndex=0;showWrongFlash=false;sentenceErrors=[];waitingForWord=false;
+  renderWordDisplay();renderWordBubbles(promptText,decoyWords);
+}
+// เรียกตอนคำ/ประโยคปัจจุบันจบแล้ว (ถูกหรือผิดก็ตาม) ต้องการคำถัดไป
+function consumeOrFetchWord(){
+  if(wordQueue.length>0){
+    const w=wordQueue.shift();
+    applyNewWord(w);
+    prefetchNextWord(); // เติมคิวให้เต็มอีกครั้ง
+  } else {
+    // คิวหมดพอดี (เน็ตช้ามากจริงๆ) -> ค้างคำเดิมไว้แบบหรี่แสง/พัลส์ แทนที่จะโชว์ "..." ว่างเปล่าดูเหมือนค้าง
+    waitingForWord=true;
+    const inp=document.getElementById('type-input');if(inp)inp.value='';
+    renderWordDisplay();
+    prefetchNextWord();
+  }
+}
+let decoyWords=['brilliant','adventure','victory','champion','perfect'];
+
+// COMBO state
+let comboCount=0;
+function getComboMult(c){if(c>=50)return 5;if(c>=20)return 3;if(c>=5)return 2;return 1;}
+
+function connect(){
+  const proto=location.protocol==='https:'?'wss':'ws';
+  ws=new WebSocket(`${proto}://${location.host}`);
+  ws.onopen=()=>setConn(true);
+  ws.onclose=()=>{setConn(false);setTimeout(connect,2000);};
+  ws.onmessage=e=>handleMsg(JSON.parse(e.data));
+}
+function setConn(on){
+  document.getElementById('conn-dot').className='dot'+(on?' on':'');
+  document.getElementById('conn-label').textContent=on?'เชื่อมต่อแล้ว':'กำลังเชื่อมต่อ...';
+}
+function sendMsg(msg){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(msg));}
+
+function handleMsg(msg){
+  if(msg.type==='error'){
+    const errEl=document.getElementById('error-msg');
+    const modeEl=document.getElementById('mode-error');
+    if(errEl)errEl.textContent=msg.message;
+    if(modeEl)modeEl.textContent=msg.message;
+    // if host join failed, reset role
+    if(myRole==='host'){myRole=null;}
+  }
+  if(msg.type==='joined-host'){
+    myRole='host';
+    show('host-lobby');
+    buildLessonGrid();
+    renderHostLobby();
+  }
+  if(msg.type==='joined'){
+    myId=msg.playerId;
+    show('lobby-race');
+    renderLobbyRaceRunners();
+  }
+  if(msg.type==='full-reset'){
+    doLocalFullReset();
+    return;
+  }
+  if(msg.type==='state'){
+    const prev=state.phase;const prevCount=state.countdownVal;
+    state=msg.state;updateHostBtn();
+    // countdown beep ทุกครั้งที่ค่าเปลี่ยน
+    if(state.phase==='countdown'){
+      if(state.countdownVal!==prevCount||prev!=='countdown'){
+        playCountdownBeep(state.countdownVal);
+      }
+    }
+    // เริ่ม BGM เมื่อ race เริ่ม
+    if(state.phase==='racing'&&prev!=='racing'){stopMenuBGM();playStart();setTimeout(playBGM,600);}
+    // หยุด BGM เมื่อออกจาก race และเปิดเพลง menu ต่อ
+    if(state.phase!=='racing'&&prev==='racing'){stopBGM();setTimeout(playMenuBGM,500);}
+    applyState();
+    syncHostSettings();
+  }
+  if(msg.type==='tick'){state.timeLeft=msg.timeLeft;updateTimer();if(myRole==='host')renderHostLiveScores();}
+  if(msg.type==='scores'){state.players=msg.players;if(myRole==='host')renderHostLiveScores();else{renderRunners();renderLobbyRaceRunners();}updateTeamHUD();}
+  if(msg.type==='next-text'){
+    pendingWordRequests=Math.max(0,pendingWordRequests-1);
+    if(waitingForWord){
+      // ผู้เล่นกำลังรอคำนี้อยู่พอดี (คิวหมด) -> ใช้ทันที
+      applyNewWord(msg.text);
+      prefetchNextWord();
+    } else {
+      // ยังไม่ต้องใช้ตอนนี้ -> เก็บเข้าคิวไว้ล่วงหน้า
+      wordQueue.push(msg.text);
+    }
+  }
+  if(msg.type==='admin-ok'||msg.type==='admin-fail'||msg.type==='admin-lessons'){handleAdminMsg(msg);}
+}
+
+function syncHostSettings(){
+  // sync duration buttons
+  [60,120,180,300].forEach(d=>{
+    const b=document.getElementById('dur-'+d);
+    if(b)b.className='dur-btn'+(state.gameDuration===d?' selected':'');
+  });
+  // lesson mode
+  const lmS=document.getElementById('lm-single'),lmC=document.getElementById('lm-cont');
+  if(lmS)lmS.className='toggle-btn'+(state.lessonMode==='single'?' selected':'');
+  if(lmC)lmC.className='toggle-btn'+(state.lessonMode==='continuous'?' selected':'');
+  // teams
+  const tmN=document.getElementById('tm-none'),tmT=document.getElementById('tm-teams');
+  if(tmN)tmN.className='team-none-btn'+(state.teams?'':' selected');
+  if(tmT)tmT.className='team-red-btn'+(state.teams?' selected':'');
+  renderTeamConfig();
+  buildTeamTabs();
+}
+
+function updateHostBtn(){document.getElementById('host-btn').style.display=(!myRole&&!state.hostConnected)?'block':'none';}
+
+function choosePlayer(){myRole='player';ensureAudio();playTone(660,'sine',.15,.12);show('char-pick');buildCharGrid();}
+function chooseHost(){myRole='host';ensureAudio();sendMsg({type:'join-host'});}
+
+// Host settings
+function setDuration(sec){sendMsg({type:'set-duration',duration:sec});}
+function setLessonMode(m){sendMsg({type:'set-lesson-mode',lessonMode:m});}
+function setTeamMode(t){
+  sendMsg({type:'set-teams',teams:t,teamCount:state.teamCount||2});
+}
+function setTeamCount(n){
+  n=Math.max(2,Math.min(10,Number(n)));
+  sendMsg({type:'set-teams',teams:true,teamCount:n});
+}
+function updateTeamColor(teamId,color){
+  const cfg={};cfg[teamId]={color};
+  sendMsg({type:'set-teams',teams:state.teams,teamConfig:cfg});
+}
+function updateTeamName(teamId,name){
+  const cfg={};cfg[teamId]={name};
+  sendMsg({type:'set-teams',teams:state.teams,teamConfig:cfg});
+}
+
+function renderTeamConfig(){
+  const panel=document.getElementById('team-config-panel');
+  if(!panel)return;
+  if(!state.teams){panel.style.display='none';return;}
+  panel.style.display='block';
+  const tc=state.teamConfig||{};
+  const teamIds=Object.keys(tc).sort((a,b)=>Number(a)-Number(b));
+  panel.innerHTML=`
+    <div style="margin-bottom:10px;">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">จำนวนทีม (2-10)</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${[2,3,4,5,6,7,8,9,10].map(n=>`<button onclick="setTeamCount(${n})" style="width:34px;height:34px;border-radius:8px;border:2px solid ${state.teamCount===n?'var(--accent)':'var(--border)'};background:${state.teamCount===n?'var(--accent)':'var(--surface)'};color:${state.teamCount===n?'#fff':'var(--text)'};font-weight:800;cursor:pointer;font-size:13px;">${n}</button>`).join('')}
+      </div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">ชื่อและสีทีม</div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        ${teamIds.map(tid=>{
+          const tm=tc[tid];
+          return`<div style="display:flex;align-items:center;gap:8px;">
+            <input type="color" value="${tm.color}" onchange="updateTeamColor('${tid}',this.value)"
+              style="width:36px;height:36px;border:none;border-radius:8px;cursor:pointer;padding:2px;flex-shrink:0;background:var(--surface);"/>
+            <div style="width:6px;height:36px;border-radius:3px;background:${tm.color};flex-shrink:0;"></div>
+            <input type="text" value="${tm.name}" maxlength="15" onblur="updateTeamName('${tid}',this.value)"
+              style="flex:1;height:36px;border-radius:8px;border:1.5px solid ${tm.color};padding:0 10px;font-size:13px;font-weight:700;background:var(--surface);color:var(--text);"/>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function buildLessonGrid(){
+  const grid=document.getElementById('lesson-grid');
+  grid.innerHTML=state.lessons.map(l=>`<button class="lesson-btn${selectedLesson===l.id?' selected':''}" onclick="selectLesson(${l.id},'${l.name}')">${l.name}</button>`).join('');
+}
+function selectLesson(id,name){selectedLesson=id;document.querySelectorAll('.lesson-btn').forEach(b=>b.classList.toggle('selected',b.textContent===name));updateSelectedInfo();checkStartable();}
+function selectMode(m){selectedMode=m;document.getElementById('mode-words-btn').className='mode-btn'+(m==='words'?' selected':'');document.getElementById('mode-sent-btn').className='mode-btn'+(m==='sentences'?' selected':'');sendMsg({type:'set-lesson',lesson:selectedLesson,mode:m});updateSelectedInfo();checkStartable();}
+function updateSelectedInfo(){const el=document.getElementById('selected-info');if(selectedLesson&&selectedMode){const ln=state.lessons.find(l=>l.id===selectedLesson)?.name||'';el.style.display='block';el.textContent=`✅ เลือก: ${ln} — ${selectedMode==='words'?'📝 คำศัพท์':'💬 ประโยค'}${state.lessonMode==='continuous'?' 🔗 ต่อเนื่อง':''}`;}else{el.style.display='none';}}
+function checkStartable(){document.getElementById('host-start-btn').disabled=!(selectedLesson&&selectedMode&&(state.playerCount||0)>=1);}
+function hostStart(){if(selectedLesson&&selectedMode){sendMsg({type:'set-lesson',lesson:selectedLesson,mode:selectedMode});setTimeout(()=>sendMsg({type:'host-start'}),100);}}
+
+const SCREENS=['mode','char-pick','lobby','host-lobby','host-race','countdown','race','result','lobby-race'];
+function show(id){
+  SCREENS.forEach(s=>{
+    const el=document.getElementById('screen-'+s);
+    if(!el) return;
+    el.classList.remove('active');
+    el.style.display='none';
+    el.style.pointerEvents='none';
+    el.style.visibility='hidden';
+    // บังคับซ่อน fixed child wrappers ทุกประเภท
+    el.querySelectorAll('.cover-wrap,.charpick-wrap,.countdown-wrap').forEach(w=>{
+      w.style.display='none';
+      w.style.pointerEvents='none';
+      w.style.visibility='hidden';
+    });
+  });
+  const el=document.getElementById('screen-'+id);
+  if(el){
+    el.classList.add('active');
+    el.style.display='';
+    el.style.pointerEvents='';
+    el.style.visibility='';
+    el.querySelectorAll('.cover-wrap,.charpick-wrap,.countdown-wrap').forEach(w=>{
+      w.style.display='';
+      w.style.pointerEvents='';
+      w.style.visibility='';
+    });
+  }
+  if(id==='lobby'){setTimeout(()=>{const ni=document.getElementById('name-input');if(ni&&!ni.value)ni.focus();},100);}
+}
+
+function applyState(){
+  const ph=state.phase;
+  if(!myRole)return;
+  if(ph==='lobby'){if(myRole==='host'){show('host-lobby');buildLessonGrid();renderHostLobby();}else if(myId){show('lobby-race');renderLobbyRaceRunners();}else{show('lobby');renderLobby();}}
+  else if(ph==='countdown'){show('countdown');document.getElementById('count-num').textContent=state.countdownVal;}
+  else if(ph==='racing'){if(myRole==='host'){show('host-race');renderHostLiveScores();updateTimer();}else{show('race');initRace();}}
+  else if(ph==='result'){show('result');renderResult();}
+}
+
+// helper: สร้าง avatar HTML จาก player data
+function makeAvatar(p){
+  if(p.emoji && p.emoji.endsWith('.png')){
+    // ถ้าเป็นไฟล์รูป ใช้ frontImg (emoji = frontImg)
+    return `<img src="${p.emoji}" style="width:42px;height:42px;object-fit:contain;display:block;" alt=""/>`;
+  }
+  if(p.frontImg && p.frontImg.endsWith('.png')){
+    return `<img src="${p.frontImg}" style="width:42px;height:42px;object-fit:contain;display:block;" alt=""/>`;
+  }
+  return `<span style="font-size:22px;line-height:1;">${p.emoji||'🏃'}</span>`;
+}
+
+function renderLobby(){
+  const players=Object.entries(state.players);
+  document.getElementById('count-label').textContent=`${players.length} / ${state.maxPlayers||45}`;
+  const el=document.getElementById('player-list-el');
+  if(!players.length){el.innerHTML=`<div class="prow"><div class="av av-empty">+</div><div class="pname" style="color:var(--muted)">ยังไม่มีผู้เล่น</div></div>`;return;}
+  el.innerHTML=players.map(([pid,p])=>{
+    const tc2=state.teamConfig||{};const tmInfo=p.team&&tc2[p.team]?tc2[p.team]:null;const teamBadge=p.team?`<span class="badge" style="background:${tmInfo?tmInfo.color+'22':'rgba(0,0,0,.1)'};color:${tmInfo?tmInfo.color:'#666'};border:1px solid ${tmInfo?tmInfo.color+'44':'transparent'}">${tmInfo?tmInfo.name:p.team}</span>`:'';
+    return`<div class="prow"><div class="av" style="background:${p.color}22;">${makeAvatar(p)}</div><div class="pname">${p.name}${pid===myId?' <span style="font-size:11px;color:var(--accent)">(ฉัน)</span>':''}</div>${teamBadge}<span class="badge badge-g">✓</span></div>`;
+  }).join('');
+}
+
+function renderHostLobby(){
+  const count=state.playerCount||0;
+  document.getElementById('host-count-num').textContent=count;
+  document.getElementById('host-count-max').textContent=state.maxPlayers||45;
+  const players=Object.entries(state.players);
+  const el=document.getElementById('host-player-list');
+  el.innerHTML=players.length?players.map(([,p])=>{
+    const tc2=state.teamConfig||{};const tmInfo=p.team&&tc2[p.team]?tc2[p.team]:null;const teamBadge=p.team?`<span class="badge" style="background:${tmInfo?tmInfo.color+'22':'rgba(0,0,0,.1)'};color:${tmInfo?tmInfo.color:'#666'};border:1px solid ${tmInfo?tmInfo.color+'44':'transparent'}">${tmInfo?tmInfo.name:p.team}</span>`:'';
+    return`<div class="prow"><div class="av" style="background:${p.color}22;">${makeAvatar(p)}</div><div class="pname">${p.name}</div>${teamBadge}<span class="badge badge-g">✓</span></div>`;
+  }).join(''):`<div class="prow"><div class="av av-empty">+</div><div class="pname" style="color:var(--muted)">รอผู้เล่น...</div></div>`;
+  checkStartable();
+}
+
+function renderHostLiveScores(){
+  const players=Object.entries(state.players).map(([,p])=>p).sort((a,b)=>(b.score||0)-(a.score||0));
+  const maxScore=Math.max(...players.map(p=>p.score||0),1);
+  const rl=i=>['🥇','🥈','🥉'][i]||(i+1);
+  document.getElementById('host-race-count').textContent=players.length;
+  document.getElementById('host-live-tbody').innerHTML=players.map((p,i)=>{const src=p.emoji&&p.emoji.endsWith('.png')?p.emoji:(p.frontImg&&p.frontImg.endsWith('.png')?p.frontImg:null);const av=src?`<img src="${src}" style="width:24px;height:24px;object-fit:contain;border-radius:50%;">`:`<span style="font-size:16px;">${p.emoji||'🏃'}</span>`;return`<tr><td class="col-rank">${rl(i)}</td><td>${av}</td><td>${p.name}${(()=>{if(!p.team)return '';const tc5=state.teamConfig||{};const tm5=tc5[p.team];return tm5?` <span style="font-size:10px;background:${tm5.color};color:#fff;border-radius:4px;padding:0 4px;">${tm5.name}</span>`:'';})()}</td><td><div class="h-bar-wrap"><div class="h-bar" style="width:${Math.round((p.score||0)/maxScore*100)}%;background:${p.color};"></div></div></td><td class="col-score">${p.score||0}</td><td class="col-wpm">${p.wpm||0}</td></tr>`}).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">รอผู้เล่น...</td></tr>';
+  // team scores - dynamic
+  if(state.teams){
+    const ts=document.getElementById('host-team-scores');
+    if(ts){
+      ts.style.display='flex';ts.style.flexWrap='wrap';ts.style.gap='8px';
+      const tc3=state.teamConfig||{};
+      const teamIds3=Object.keys(tc3).sort((a,b)=>Number(a)-Number(b));
+      ts.innerHTML=teamIds3.map(tid=>{
+        const tm=tc3[tid];
+        const members=Object.values(state.players).filter(p=>p.team===tid);
+        const avg=members.length?Math.round(members.reduce((s,p)=>s+(p.score||0),0)/members.length):0;
+        return`<div style="flex:1;min-width:80px;background:${tm.color}18;border:1px solid ${tm.color}44;border-radius:10px;padding:6px 10px;text-align:center;">
+          <div style="font-size:10px;font-weight:700;color:${tm.color};">${tm.name}</div>
+          <div style="font-size:1.2rem;font-weight:900;">${avg}</div>
+          <div style="font-size:9px;color:var(--muted);">${members.length} คน</div>
+        </div>`;
+      }).join('');
+    }
+  }
+}
+
+function updateTimer(){
+  const t=state.timeLeft,m=Math.floor(t/60),s=t%60;
+  const str=`${m}:${s.toString().padStart(2,'0')}`;
+  const el=document.getElementById('timer-el'),tt=document.getElementById('timer-text'),hel=document.getElementById('host-timer-el');
+  if(tt)tt.textContent=str;
+  if(el)el.className='hud-timer'+(t<=15?' urgent':'');
+  if(hel){hel.textContent=str;hel.className='host-timer'+(t<=15?' urgent':'');}
+}
+
+function alignTimer(){
+  /* timer is now fixed at top — no alignment needed */
+}
+
+// ══════════════════════════════════════════
+// RACE
+// ══════════════════════════════════════════
+let raceInitDone=false,runnerEls={};
+// ล้าง rival timers เมื่อเริ่มเกมใหม่
+function clearRivalTimers(){ Object.keys(rivalLeadTime).forEach(k=>{delete rivalLeadTime[k];delete rivalLeadStart[k];}); }
+
+function initRace(){
+  ensureAudio();updateTimer();
+  promptText=state.text;charIndex=0;myScore=0;startTime=null;totalTyped=0;correctTyped=0;showWrongFlash=false;
+  sentenceErrors=[];
+  wordQueue=[];pendingWordRequests=0;waitingForWord=false;
+  comboCount=0;updateComboHUD();
+  // show/hide team HUD
+  const th=document.getElementById('team-hud');
+  if(th)th.style.display=state.teams?'block':'none';
+  const canvas=document.getElementById('track-svg-canvas'),wrap=document.getElementById('race-wrap');
+  canvas.width=wrap.clientWidth;canvas.height=wrap.clientHeight;
+  clearRivalTimers();
+  drawTrack(canvas);buildRunners();renderWordDisplay();renderWordBubbles(promptText,decoyWords);renderRaceLB();
+  const inp=document.getElementById('type-input');
+  inp.value='';inp.oninput=handleTyping;inp.focus();
+  raceInitDone=true;
+  setTimeout(alignTimer,50);
+  prefetchNextWord(); // เริ่มขอคำถัดไปล่วงหน้าทันทีที่คำแรกโชว์แล้ว
+  window.onresize=()=>{
+    if(state.phase==='racing'){canvas.width=wrap.clientWidth;canvas.height=wrap.clientHeight;drawTrack(canvas);repositionRunners();alignTimer();}
+  };
+}
+
+const CHAR_BASE_H = 120;   // ขนาดตัวละครทั่วไป
+const CHAR_ME_H   = 240;   // ตัวละครเจ้าของเครื่อง ใหญ่ 2 เท่า
+
+// ── วาดตัวละครบนหน้ารอ (lobby-race) ──
+// ใช้ frontImg (ภาพด้านหน้า/เลขคี่) และไม่มี animation สั่น
+function renderLobbyRaceRunners(){
+  const container=document.getElementById('lobby-race-runners');if(!container)return;
+  const countEl=document.getElementById('lobby-race-count');
+  const players=Object.entries(state.players);
+  if(countEl)countEl.textContent=`👥 ผู้เล่น ${players.length} คน`;
+
+  container.innerHTML='';
+  const total=Math.max(players.length,1);
+  const LOBBY_H = CHAR_BASE_H; // ทุกคนขนาดเท่ากันในล็อบบี้
+  players.forEach(([pid,p],i)=>{
+    const isMe=pid===myId;
+    const lobbyImg=p.frontImg||p.emoji;
+    const isImg=typeof lobbyImg==='string'&&lobbyImg.endsWith('.png');
+    const teamCls=p.team?` team-${p.team}`:'';
+
+    const div=document.createElement('div');
+    div.style.cssText=`position:absolute;bottom:0;left:${((i+0.5)/total*100)}%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;`;
+
+    div.innerHTML=`
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+        ${isMe?`<div class="me-ring" style="width:${LOBBY_H}px;height:${LOBBY_H}px;"></div>`:''}
+        ${isImg
+          ?`<img src="${lobbyImg}" style="height:${LOBBY_H}px;width:auto;object-fit:contain;display:block;animation:none;
+              filter:${isMe?'drop-shadow(0 0 22px rgba(255,220,0,1)) drop-shadow(0 4px 8px rgba(0,0,0,.5))':'drop-shadow(0 4px 8px rgba(0,0,0,.4))'};" />`
+          :`<span style="font-size:${LOBBY_H*.7}px;line-height:1;">${lobbyImg}</span>`
+        }
+        ${isMe?'<div class="me-badge">YOU</div>':''}
+      </div>
+      <div class="runner-label${teamCls}" style="font-size:${isMe?'13px':'11px'};${isMe?'background:rgba(255,200,0,0.25);border-color:rgba(255,200,0,0.8);':''}">${(()=>{if(!p.team)return '';const tc4=state.teamConfig||{};const tm4=tc4[p.team];return tm4?`<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${tm4.color};margin-right:2px;"></span>`:'';})()}&nbsp;${p.name}</div>`;
+    container.appendChild(div);
+  });
+}
+
+function buildRunners(){
+  const layer=document.getElementById('runners-layer');
+  layer.innerHTML='';runnerEls={};
+  const playerList=Object.entries(state.players);
+
+  playerList.forEach(([pid,p],li)=>{
+    const div=document.createElement('div');
+    const isMe=pid===myId;
+    div.className='runner'+(isMe?' me':'');
+    const teamCls=p.team?` team-${p.team}`:'';
+    const runImg=p.backImg||p.emoji;
+    const isImgFile=typeof runImg==='string'&&runImg.endsWith('.png');
+    const h=CHAR_ME_H; // ทุกคนขนาดเท่ากัน
+    div.innerHTML=`
+      <div class="runner-avatar" style="position:relative;display:flex;flex-direction:column;align-items:center;">
+        ${isMe?`<div class="me-ring" style="width:${h}px;height:${h}px;"></div>`:''}
+        ${isImgFile
+          ?`<img class="runner-char-img${isMe?' me-img':''}" src="${runImg}"
+              style="height:${h}px;width:auto;object-fit:contain;display:block;" />`
+          :`<span style="font-size:${h*.7}px;line-height:1;">${runImg}</span>`
+        }
+        ${isMe?'<div class="me-badge">YOU</div>':''}
+        <div class="runner-dust"></div>
+      </div>
+      <div class="runner-label${teamCls}">${(()=>{if(!p.team)return '';const tc4=state.teamConfig||{};const tm4=tc4[p.team];return tm4?`<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${tm4.color};margin-right:2px;"></span>`:'';})()}&nbsp;${p.name}</div>`;
+    layer.appendChild(div);runnerEls[pid]=div;
+  });
+  repositionRunners();
+}
+
+// ติดตามเวลาที่คู่แข่งแต่ละคนอยู่ข้างหน้า (milliseconds)
+const rivalLeadTime = {}; // pid -> ms นำหน้า
+const rivalLeadStart = {}; // pid -> timestamp ที่เริ่มนำหน้า
+
+function repositionRunners(){
+  const wrap=document.getElementById('race-wrap');
+  const W=wrap.clientWidth, H=wrap.clientHeight;
+  const players=Object.entries(state.players);
+  const totalLanes=Math.max(players.length,2);
+
+  // Perspective constants (ต้องตรงกับ drawTrack)
+  const VP_Y = H*0.10;
+  const VP_X = W*0.50;
+  const BOTTOM_L = 0;
+  const BOTTOM_R = W;
+
+  // helper: คำนวณ x,y บนลู่จาก progress(0=ล่าง,1=บน) และ lane index
+  function perspPos(progress, laneIdx){
+    const fracY = Math.max(0, Math.min(1, 1 - progress)); // 0=top, 1=bottom
+    const y = VP_Y + (H - VP_Y) * fracY;
+    const xL = VP_X + (BOTTOM_L - VP_X) * fracY;
+    const xR = VP_X + (BOTTOM_R - VP_X) * fracY;
+    const laneFrac = (laneIdx + 0.5) / totalLanes;
+    const x = xL + (xR - xL) * laneFrac;
+    return {x, y};
+  }
+
+  // หา lane ของแต่ละคน
+  const laneMap={};
+  players.forEach(([pid],li)=>{ laneMap[pid]=li; });
+
+  const myScore=(state.players[myId]||{}).score||0;
+  const myLane=laneMap[myId]||0;
+
+  // "ฉัน" อยู่กับที่ล่างกลาง (ต่ำลง 10% จากเดิม)
+  const MY_Y = H * 0.98;
+  const MY_X = W * 0.50;
+
+  const MAX_DIFF = 300;
+  const now = Date.now();
+
+  players.forEach(([pid,p])=>{
+    const el=runnerEls[pid];if(!el)return;
+    const isMe=pid===myId;
+    const pScore=p.score||0;
+
+    if(isMe){
+      el.style.position='absolute';
+      el.style.left=MY_X+'px';
+      el.style.top=MY_Y+'px';
+      el.style.transform='translate(-50%,-100%)';
+      el.style.transformOrigin='bottom center';
+      el.style.transition='none';
+      el.style.zIndex='500';
+      el.style.display='';
+      return;
+    }
+
+    const scoreDiff = pScore - myScore;
+
+    if(scoreDiff <= 0){
+      // หยุดนับเวลานำหน้า
+      delete rivalLeadStart[pid];
+      rivalLeadTime[pid] = 0;
+      el.style.cssText=`position:absolute;left:-9999px;top:-9999px;display:none;`;
+      return;
+    }
+
+    el.style.display='';
+
+    // อัปเดตเวลาที่นำหน้า
+    if(!rivalLeadStart[pid]) rivalLeadStart[pid] = now;
+    rivalLeadTime[pid] = (now - rivalLeadStart[pid]);
+
+    // scale ลด 1% ทุก 3 วินาทีที่นำหน้า, ขั้นต่ำ 40%
+    const secondsAhead = rivalLeadTime[pid] / 1000;
+    const scaleReduction = Math.floor(secondsAhead / 3) * 0.01;
+    const scale = Math.max(0.40, 1.0 - scaleReduction);
+
+    const clampedDiff = Math.min(MAX_DIFF, scoreDiff);
+    const relFrac = clampedDiff / MAX_DIFF; // 0→1
+
+    const myProgress = 0;
+    const otherProgress = myProgress + relFrac * 0.75;
+
+    const li = laneMap[pid] || 0;
+    const pos = perspPos(otherProgress, li);
+
+    const zBase = Math.round((1 - relFrac) * 490) + 1;
+    el.style.cssText=
+      `position:absolute;`
+      +`left:${pos.x}px;`
+      +`top:${pos.y}px;`
+      +`transform:translate(-50%,-100%) scale(${scale});`
+      +`transform-origin:bottom center;`
+      +`transition:left 0.5s ease,top 0.5s ease,transform 3s linear;`
+      +`z-index:${zBase};`;
+  });
+}
+
+function renderRunners(){if(!raceInitDone)return;repositionRunners();renderRaceLB();}
+
+function renderRaceLB(){
+  const lb=document.getElementById('race-lb');if(!lb)return;
+  const players=Object.entries(state.players).map(([pid,p])=>({...p,isMe:pid===myId})).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,8);
+  const ri=i=>['🥇','🥈','🥉'][i]||(i+1);
+  const rc=i=>i===0?' rank1':i===1?' rank2':i===2?' rank3':'';
+  function lbAvatar(p){
+    const src=p.emoji&&p.emoji.endsWith('.png')?p.emoji:(p.frontImg&&p.frontImg.endsWith('.png')?p.frontImg:null);
+    if(src) return `<img src="${src}" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;border-radius:50%;background:${p.color}22;"/>`;
+    return `<span style="font-size:18px;">${p.emoji||'🏃'}</span>`;
+  }
+  lb.innerHTML=`<div class="race-lb-title">🏅 อันดับ</div>`+players.map((p,i)=>`<div class="race-lb-row${p.isMe?' is-me':''}${rc(i)}"><div class="lb-rank">${ri(i)}</div><div class="lb-emoji">${lbAvatar(p)}</div><div class="lb-name">${p.name}</div><div class="lb-score">${p.score||0}</div></div>`).join('');
+}
+
+// sentence mode: track errors per char position
+let sentenceErrors = [];
+
+function renderWordDisplay(){
+  const box = document.getElementById('word-top-box');
+  if(!box) return;
+  if(waitingForWord){
+    box.innerHTML = `<div class="single-word word-loading">${promptText||'...'}</div>`;
+    return;
+  }
+  if(state.mode === 'sentences'){
+    let html = '<div class="sentence-chars">';
+    for(let i = 0; i < promptText.length; i++){
+      const ch = promptText[i];
+      let cls = 'sch';
+      if(i < charIndex) cls += sentenceErrors[i] ? ' bad' : ' ok';
+      else if(i === charIndex) cls += ' cur';
+      html += `<span class="${cls}">${ch === ' ' ? '\u00a0' : ch}</span>`;
+    }
+    html += '</div>';
+    box.innerHTML = html;
+  } else {
+    // words mode: แสดงรายตัวอักษร — พิมพ์ถูกเปลี่ยนเป็นสีเขียว
+    if(!promptText){ box.innerHTML='<div class="single-word">...</div>'; return; }
+    let html = '<div class="sentence-chars">';
+    for(let i = 0; i < promptText.length; i++){
+      const ch = promptText[i];
+      let cls = 'sch';
+      if(i < charIndex) cls += ' ok';
+      else if(i === charIndex) cls += ' cur';
+      html += `<span class="${cls}">${ch === ' ' ? '\u00a0' : ch}</span>`;
+    }
+    html += '</div>';
+    box.innerHTML = html;
+  }
+}
+
+// ══════════════════════════════════════════
+// COMBO SYSTEM
+// ══════════════════════════════════════════
+function updateComboHUD(){
+  const el=document.getElementById('hud-combo');
+  const cv=document.getElementById('hud-combo-count');
+  const cm=document.getElementById('hud-combo-mult');
+  if(!el)return;
+  const mult=getComboMult(comboCount);
+  cv.textContent=comboCount;
+  if(mult>1){
+    cm.textContent='x'+mult;
+    el.classList.add('active');
+  } else {
+    cm.textContent='';
+    el.classList.remove('active');
+  }
+}
+
+function showComboPopup(count,mult){
+  const wrap=document.getElementById('race-wrap');if(!wrap)return;
+  const div=document.createElement('div');
+  div.className='combo-popup';
+  div.style.left=(20+Math.random()*60)+'%';
+  div.style.bottom='200px';
+  const fireEmoji=mult>=5?'🔥🔥🔥':mult>=3?'🔥🔥':'🔥';
+  div.innerHTML=`<span class="combo-fire">${fireEmoji}</span><div class="combo-text">COMBO ${count}</div><div class="combo-mult-text">x${mult} คะแนน!</div>`;
+  wrap.appendChild(div);
+  setTimeout(()=>div.remove(),1700);
+}
+
+function handleTyping(e){
+  ensureAudio();if(state.phase!=='racing')return;
+  if(waitingForWord)return; // กำลังรอคำถัดไปจากเซิร์ฟเวอร์อยู่ (คิวหมดพอดี) — ไม่รับพิมพ์ชั่วคราวกันพิมพ์ใส่คำเก่าที่ค้างอยู่
+  if(!startTime)startTime=Date.now();
+  const inp=e.target;
+  const val=inp.value;
+  if(!val)return;
+  const ch=val[val.length-1]; // ตัวอักษรล่าสุดที่พิมพ์
+  totalTyped++;
+  const isSentences = state.mode === 'sentences';
+
+  if(ch===promptText[charIndex]){
+    // ✅ Correct character
+    if(isSentences){
+      sentenceErrors[charIndex] = false;
+    }
+    showWrongFlash=false;charIndex++;correctTyped++;
+    comboCount++;
+    const mult=getComboMult(comboCount);
+    const pts=1*mult;
+    myScore+=pts;
+    updateComboHUD();
+    if(comboCount===5||comboCount===20||comboCount===50||(comboCount>50&&comboCount%25===0)){
+      showComboPopup(comboCount,mult);playCombo(mult);
+    }
+    playCorrect();inp.classList.remove('input-bad');inp.classList.add('input-ok');
+    setTimeout(()=>inp.classList.remove('input-ok'),120);
+    if(charIndex>=promptText.length){
+      playWordComplete();showScorePopup('+'+pts+' 🔥','#fbbf24');
+      inp.value=''; // clear after word complete
+      consumeOrFetchWord();
+    } else {
+      showScorePopup('+'+pts+(mult>1?' x'+mult:''),'#fbbf24');
+      // In words mode: keep showing typed chars; in sentences mode: always clear
+      if(isSentences){ inp.value=''; }
+      // words mode: let inp.value accumulate so user sees what they type
+    }
+  } else {
+    // ❌ Wrong character — flash red then clear everything
+    comboCount=0;updateComboHUD();playWrong();shakeInput();
+    inp.classList.remove('input-ok');inp.classList.add('input-bad');
+    // Show wrong char briefly as red, then clear
+    setTimeout(()=>{
+      inp.classList.remove('input-bad');
+      inp.value=''; // ล้างช่องพิมพ์ทั้งหมด
+      if(isSentences){
+        sentenceErrors[charIndex] = true;
+        charIndex++;
+        if(charIndex >= promptText.length){
+          consumeOrFetchWord();
+        } else {
+          renderWordDisplay();
+        }
+      } else {
+        // words mode: คำผิด ไปคำถัดไปทันที (ใช้คำที่เตรียมไว้ล่วงหน้าถ้ามี)
+        showWrongFlash=false;
+        consumeOrFetchWord();
+      }
+    },250);
+  }
+  renderWordDisplay();updateHUD();reportScore();
+}
+
+function shakeInput(){
+  const inp=document.getElementById('type-input');inp.style.transition='transform .05s';
+  inp.style.transform='translateX(7px)';
+  setTimeout(()=>{inp.style.transform='translateX(-6px)';},55);
+  setTimeout(()=>{inp.style.transform='translateX(3px)';},110);
+  setTimeout(()=>{inp.style.transform='translateX(0)';},165);
+}
+
+function showScorePopup(text,color){
+  const wrap=document.getElementById('race-wrap'),div=document.createElement('div');
+  div.className='score-popup';div.textContent=text;div.style.color=color;
+  div.style.left=(30+Math.random()*40)+'%';div.style.bottom='150px';
+  wrap.appendChild(div);setTimeout(()=>div.remove(),1300);
+}
+
+function updateHUD(){
+  const elapsed=startTime?(Date.now()-startTime)/60000:0;
+  const wpm=elapsed>0?Math.round((myScore/5)/elapsed):0;
+  const acc=totalTyped>0?Math.round((correctTyped/totalTyped)*100):100;
+  const we=document.getElementById('hud-wpm'),ae=document.getElementById('hud-acc');
+  if(we)we.textContent=wpm;
+  if(ae){ae.textContent=acc+'%';ae.style.color=acc>=95?'#4ade80':acc>=80?'#fbbf24':'#f87171';}
+}
+
+function updateTeamHUD(){
+  if(!state.teams)return;
+  const th=document.getElementById('team-hud');if(th)th.style.display='block';
+  const tc=state.teamConfig||{};
+  const teamIds=Object.keys(tc).sort((a,b)=>Number(a)-Number(b));
+  const scores={};
+  teamIds.forEach(tid=>{
+    const members=Object.values(state.players).filter(p=>p.team===tid);
+    scores[tid]=members.length?Math.round(members.reduce((s,p)=>s+(p.score||0),0)/members.length):0;
+  });
+  const total=Object.values(scores).reduce((a,v)=>a+v,0)||1;
+  const scoresEl=document.getElementById('team-hud-scores');
+  if(scoresEl)scoresEl.innerHTML=teamIds.map(tid=>{
+    const tm=tc[tid];
+    return`<span style="font-size:11px;font-weight:800;color:${tm.color};text-shadow:0 1px 3px rgba(0,0,0,.8);">${tm.name}: ${scores[tid]}</span>`;
+  }).join('');
+  const barsEl=document.getElementById('team-hud-bars');
+  if(barsEl)barsEl.innerHTML=teamIds.map(tid=>{
+    const pct=total>0?Math.round(scores[tid]/total*100):Math.round(100/teamIds.length);
+    return`<div style="height:100%;width:${pct}%;background:${tc[tid].color};transition:width .5s;min-width:${pct>0?'2px':'0'};"></div>`;
+  }).join('');
+}
+
+let reportThrottle=null;
+function reportScore(){
+  if(reportThrottle)return;
+  reportThrottle=setTimeout(()=>{
+    reportThrottle=null;
+    const elapsed=startTime?(Date.now()-startTime)/60000:0;
+    const wpm=elapsed>0?Math.round((myScore/5)/elapsed):0;
+    const acc=totalTyped>0?Math.round((correctTyped/totalTyped)*100):100;
+    sendMsg({type:'score',score:myScore,wpm,accuracy:acc});
+  },150);
+}
+
+function renderResult(){
+  const src=Object.keys(state.finalPlayers||{}).length>0 ? state.finalPlayers : state.players;
+  const players=Object.entries(src).map(([pid,p])=>({...p,isMe:pid===myId})).sort((a,b)=>(b.score||0)-(a.score||0));
+  const rkC=i=>['rk1','rk2','rk3'][i]||'rko',rkL=i=>['🥇','🥈','🥉'][i]||String(i+1);
+  function resultAvatar(p){
+    const src2=p.frontImg&&p.frontImg.endsWith('.png')?p.frontImg:(p.emoji&&p.emoji.endsWith('.png')?p.emoji:null);
+    if(src2) return `<img src="${src2}" style="width:40px;height:40px;object-fit:contain;display:block;" alt=""/>`;
+    return `<span style="font-size:22px;line-height:1;">${p.emoji||'🏃'}</span>`;
+  }
+  document.getElementById('result-list').innerHTML=players.map((p,i)=>`<div class="rres ${p.isMe?'is-me':''}"><div class="rk ${rkC(i)}">${rkL(i)}</div><div class="av" style="background:${p.color}22;border:2px solid ${p.color}44;overflow:hidden;display:flex;align-items:center;justify-content:center;">${resultAvatar(p)}</div><div class="rres-name">${p.name}${p.isMe?' <span style="font-size:11px;color:var(--accent)">(ฉัน)</span>':''}${(()=>{if(!p.team)return '';const tc5=state.teamConfig||{};const tm5=tc5[p.team];return tm5?` <span style="font-size:10px;background:${tm5.color};color:#fff;border-radius:4px;padding:0 4px;">${tm5.name}</span>`:'';})()}</div><div><div class="rres-score">${p.score||0} pts</div><div class="rres-wpm">${p.wpm||0} WPM</div></div></div>`).join('')||'<div class="rres"><div class="rres-name">ไม่มีผู้เล่น</div></div>';
+
+  // team results
+  const trs=document.getElementById('team-results-section');
+  if(state.teams&&trs){
+    trs.style.display='block';
+    const tc=state.teamConfig||{};
+    const teamIds=Object.keys(tc).sort((a,b)=>Number(a)-Number(b));
+    const teamScores={};
+    teamIds.forEach(tid=>{
+      const members=players.filter(p=>p.team===tid);
+      teamScores[tid]={avg:members.length?Math.round(members.reduce((s,p)=>s+(p.score||0),0)/members.length):0,count:members.length};
+    });
+    const cardsEl=document.getElementById('team-results-cards');
+    if(cardsEl)cardsEl.innerHTML=teamIds.map(tid=>{
+      const tm=tc[tid];const ts=teamScores[tid];
+      return`<div style="flex:1;min-width:100px;border-radius:14px;padding:.85rem;text-align:center;background:${tm.color}18;border:2px solid ${tm.color}44;">
+        <div style="font-size:.9rem;font-weight:800;margin-bottom:4px;color:${tm.color};">${tm.name}</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-bottom:2px;">${ts.count} คน</div>
+        <div style="font-size:1.8rem;font-weight:900;color:${tm.color};">${ts.avg}</div>
+        <div style="font-size:10px;color:var(--muted);">pts (เฉลี่ย)</div>
+      </div>`;
+    }).join('');
+    const maxScore=Math.max(...Object.values(teamScores).map(t=>t.avg));
+    const winners=teamIds.filter(tid=>teamScores[tid].avg===maxScore);
+    const wb=document.getElementById('team-winner-banner');
+    if(wb){
+      if(winners.length===1){
+        const wt=tc[winners[0]];
+        wb.innerHTML=`🏆 <span style="color:${wt.color};">${wt.name} ชนะ!</span>`;
+      } else { wb.innerHTML='🤝 เสมอกัน!'; }
+      wb.innerHTML+=`<div style="font-size:11px;font-weight:600;color:var(--muted);margin-top:4px;">คำนวณจากคะแนนเฉลี่ยต่อคน</div>`;
+    }
+  } else if(trs){trs.style.display='none';}
+
+  const isHost=myRole==='host';
+  document.getElementById('restart-btn').style.display=isHost?'block':'none';
+  document.getElementById('reset-btn').style.display=isHost?'block':'none';
+  document.getElementById('result-wait-tip').style.display=isHost?'none':'block';
+}
+
+// รีเซ็ตทั้งหมด: ล้างคะแนน ล้างผู้เข้าแข่งขันทุกคน แล้วกลับไปหน้าแรกทันที
+function resetToHome(){
+  if(myRole!=='host'){ alert('รอโฮสกดรีเซ็ตค่ะ 🎮'); return; }
+  sendMsg({type:'full-reset'});
+  // รีเซตฝั่งโฮสต์ทันที ไม่รอ server ตอบกลับ
+  doLocalFullReset();
+}
+
+function doLocalFullReset(){
+  stopBGM();stopMenuBGM();
+  myRole=null;myId=null;
+  charIndex=0;myScore=0;startTime=null;
+  totalTyped=0;correctTyped=0;promptText='';
+  showWrongFlash=false;selectedLesson=null;selectedMode=null;
+  comboCount=0;raceInitDone=false;runnerEls={};
+  sentenceErrors=[];
+  wordQueue=[];pendingWordRequests=0;waitingForWord=false;
+  state={phase:'lobby',players:{},playerCount:0,maxPlayers:45,text:'',timeLeft:120,gameDuration:120,countdownVal:3,hostConnected:false,lesson:null,mode:null,lessonMode:'single',teams:false,teamCount:2,teamConfig:{},lessons:[]};
+  show('mode');
+}
+
+function joinGame(){
+  const name=document.getElementById('name-input').value.trim();
+  document.getElementById('error-msg').textContent='';
+  if(!name){document.getElementById('name-input').focus();return;}
+  const backImg=window._chosenBackImg||'1.png';
+  const frontImg=window._chosenFrontImg||'2.png';
+  const color=window._chosenColor||'#6b7280';
+  const team=window._chosenTeam||'blue';
+  sendMsg({type:'join',name,emoji:frontImg,backImg,frontImg,color,team});
+}
+document.getElementById('name-input').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame();});
+// เริ่มเพลง menu — ถ้า browser block ให้รอ gesture แรก
+function startMenuBGMOnce(){
+  if(menuBgmRunning) return;
+  ['click','keydown','touchstart','pointerdown','mousedown'].forEach(ev=>{
+    document.removeEventListener(ev, startMenuBGMOnce);
+  });
+  if(!audioCtx) audioCtx = new AudioCtx();
+  if(audioCtx.state==='suspended'){
+    audioCtx.resume().then(()=>playMenuBGM());
+  } else {
+    playMenuBGM();
+  }
+}
+document.addEventListener('click', ensureAudio, {once:true});
+document.addEventListener('keydown', ensureAudio, {once:true});
+// รอ gesture แรกเพื่อให้ browser อนุญาต audio — ใช้หลาย events เพื่อจับให้ไว
+['click','keydown','touchstart','pointerdown','mousedown'].forEach(ev=>{
+  document.addEventListener(ev, startMenuBGMOnce);
+});
+// ลองเล่นทันที (บาง browser อนุญาต)
+window.addEventListener('load', ()=>{
+  try {
+    if(!audioCtx) audioCtx = new AudioCtx();
+    if(audioCtx.state !== 'suspended') playMenuBGM();
+  } catch(e){}
+});
+
+// ══════════════════════════════════════════
+// ADMIN PANEL
+// ══════════════════════════════════════════
+let adminLessons = null;
+let adminCurrentLesson = null;
+let adminWordType = 'words'; // 'words' | 'sentence'
+
+function openAdminPanel(){
+  document.getElementById('admin-modal').style.display='block';
+  document.getElementById('admin-login').style.display='block';
+  document.getElementById('admin-main').style.display='none';
+  document.getElementById('admin-login-err').textContent='';
+  document.getElementById('admin-code-input').value='';
+  setTimeout(()=>document.getElementById('admin-code-input').focus(),100);
+}
+function closeAdminPanel(){
+  document.getElementById('admin-modal').style.display='none';
+}
+
+function verifyAdmin(){
+  const code=document.getElementById('admin-code-input').value.trim();
+  if(!code){document.getElementById('admin-login-err').textContent='กรุณาใส่รหัสผ่าน';return;}
+  sendMsg({type:'admin-verify',code});
+}
+
+function adminCmd(cmd, extra={}){
+  const code='2516';
+  sendMsg({type:'admin-cmd',code,cmd,...extra});
+}
+
+function handleAdminMsg(msg){
+  if(msg.type==='admin-ok'){
+    adminLessons=msg.lessons;
+    document.getElementById('admin-login').style.display='none';
+    document.getElementById('admin-main').style.display='block';
+    renderAdminLessons();
+  }
+  if(msg.type==='admin-fail'){
+    document.getElementById('admin-login-err').textContent='❌ รหัสผ่านไม่ถูกต้อง';
+  }
+  if(msg.type==='admin-lessons'){
+    adminLessons=msg.lessons;
+    // rebuild lesson grid in host lobby too
+    if(state.lessons){
+      state.lessons=Object.entries(adminLessons).map(([id,l])=>({id:Number(id),name:l.name}));
+      buildLessonGrid();
+    }
+    if(document.getElementById('admin-main').style.display!=='none'){
+      renderAdminLessons();
+    }
+  }
+}
+
+function renderAdminLessons(){
+  const el=document.getElementById('admin-lessons-list');
+  if(!el||!adminLessons)return;
+  const lessons=Object.entries(adminLessons).sort((a,b)=>Number(a[0])-Number(b[0]));
+  if(!lessons.length){el.innerHTML='<div style="color:var(--muted);text-align:center;padding:2rem;">ยังไม่มีบทเรียน</div>';return;}
+  el.innerHTML=lessons.map(([id,lesson])=>`
+    <div style="background:var(--surface2);border-radius:14px;padding:1rem;margin-bottom:10px;border:1.5px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <div style="font-weight:800;font-size:14px;flex:1;" id="lesson-name-${id}">${lesson.name}</div>
+        <button onclick="adminRenameLesson('${id}')" style="font-size:11px;padding:4px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer;">✏️ เปลี่ยนชื่อ</button>
+        <button onclick="adminDeleteLesson('${id}')" style="font-size:11px;padding:4px 10px;border:1px solid rgba(220,38,38,.3);border-radius:7px;background:rgba(220,38,38,.08);color:#dc2626;cursor:pointer;">🗑️ ลบบท</button>
+      </div>
+      <!-- Words -->
+      <div style="margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:12px;font-weight:700;color:var(--muted);">📝 คำศัพท์ (${lesson.words.length} คำ)</span>
+          <button onclick="openWordPopup('${id}','words')" style="font-size:11px;padding:3px 10px;border:none;border-radius:7px;background:#10b981;color:#fff;cursor:pointer;">+ เพิ่มคำ</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;max-height:120px;overflow-y:auto;">
+          ${lesson.words.map(w=>`
+            <div style="display:flex;align-items:center;gap:4px;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.25);border-radius:20px;padding:3px 8px 3px 10px;font-size:12px;font-weight:600;">
+              <span>${w}</span>
+              <button onclick="adminEditWord('${id}','words','${w.replace(/'/g,"\'")}')" style="background:none;border:none;cursor:pointer;font-size:11px;padding:0 2px;color:var(--muted);">✏️</button>
+              <button onclick="adminDeleteWord('${id}','words','${w.replace(/'/g,"\'")}')" style="background:none;border:none;cursor:pointer;font-size:12px;padding:0;color:#dc2626;line-height:1;">×</button>
+            </div>
+          `).join('')}
+          ${!lesson.words.length?'<span style="font-size:12px;color:var(--muted);font-style:italic;">ยังไม่มีคำ</span>':''}
+        </div>
+      </div>
+      <!-- Sentences -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:12px;font-weight:700;color:var(--muted);">💬 ประโยค (${lesson.sentences.length} ประโยค)</span>
+          <button onclick="openWordPopup('${id}','sentence')" style="font-size:11px;padding:3px 10px;border:none;border-radius:7px;background:#0891b2;color:#fff;cursor:pointer;">+ เพิ่มประโยค</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;max-height:120px;overflow-y:auto;">
+          ${lesson.sentences.map(s=>`
+            <div style="display:flex;align-items:center;gap:4px;background:rgba(8,145,178,.1);border:1px solid rgba(8,145,178,.25);border-radius:8px;padding:5px 8px 5px 10px;font-size:12px;font-weight:600;">
+              <span style="flex:1;">${s}</span>
+              <button onclick="adminEditWord('${id}','sentence','${s.replace(/'/g,"\'")}')" style="background:none;border:none;cursor:pointer;font-size:11px;padding:0 2px;color:var(--muted);">✏️</button>
+              <button onclick="adminDeleteWord('${id}','sentence','${s.replace(/'/g,"\'")}')" style="background:none;border:none;cursor:pointer;font-size:12px;padding:0;color:#dc2626;line-height:1;">×</button>
+            </div>
+          `).join('')}
+          ${!lesson.sentences.length?'<span style="font-size:12px;color:var(--muted);font-style:italic;">ยังไม่มีประโยค</span>':''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function adminAddLesson(){
+  const name=prompt('ชื่อบทเรียนใหม่:','บทที่ใหม่');
+  if(!name)return;
+  adminCmd('add-lesson',{name});
+}
+
+function adminDeleteLesson(lid){
+  if(!confirm(`ลบบทเรียนนี้จริงๆ ใช่ไหม?`))return;
+  adminCmd('delete-lesson',{lessonId:lid});
+}
+
+function adminRenameLesson(lid){
+  const cur=adminLessons[lid]?.name||'';
+  const name=prompt('ชื่อบทเรียนใหม่:',cur);
+  if(!name||name===cur)return;
+  adminCmd('rename-lesson',{lessonId:lid,name});
+}
+
+let _popupLid=null,_popupType=null;
+function openWordPopup(lid,type){
+  _popupLid=lid;_popupType=type;
+  const lesson=adminLessons[lid];
+  const pop=document.getElementById('admin-word-popup');
+  document.getElementById('admin-word-popup-title').textContent=type==='sentence'?`เพิ่มประโยค — ${lesson.name}`:`เพิ่มคำ — ${lesson.name}`;
+  document.getElementById('admin-single-word').placeholder=type==='sentence'?'พิมพ์ประโยคที่ต้องการเพิ่ม...':'พิมพ์คำที่ต้องการเพิ่ม...';
+  document.getElementById('admin-single-word').value='';
+  document.getElementById('admin-bulk-words').value='';
+  document.getElementById('admin-word-msg').textContent='';
+  pop.style.display='flex';
+  setTimeout(()=>document.getElementById('admin-single-word').focus(),100);
+}
+function closeWordPopup(){
+  document.getElementById('admin-word-popup').style.display='none';
+}
+function adminAddSingleWord(){
+  const word=document.getElementById('admin-single-word').value.trim();
+  if(!word){document.getElementById('admin-word-msg').textContent='กรุณาใส่คำ';return;}
+  adminCmd('add-word',{lessonId:_popupLid,wordType:_popupType,word});
+  document.getElementById('admin-single-word').value='';
+  document.getElementById('admin-word-msg').textContent=`✅ เพิ่ม "${word}" แล้ว`;
+  setTimeout(()=>document.getElementById('admin-word-msg').textContent='',2000);
+}
+function adminBulkAddWords(){
+  const text=document.getElementById('admin-bulk-words').value.trim();
+  if(!text){document.getElementById('admin-word-msg').textContent='กรุณาใส่คำ';return;}
+  adminCmd('bulk-add-words',{lessonId:_popupLid,wordType:_popupType,text});
+  document.getElementById('admin-bulk-words').value='';
+  const count=text.split('\n').filter(w=>w.trim()).length;
+  document.getElementById('admin-word-msg').textContent=`✅ เพิ่ม ${count} คำแล้ว`;
+  closeWordPopup();
+}
+function adminDeleteWord(lid,type,word){
+  adminCmd('delete-word',{lessonId:lid,wordType:type,word});
+}
+function adminEditWord(lid,type,oldWord){
+  const newWord=prompt('แก้ไขเป็น:',oldWord);
+  if(!newWord||newWord===oldWord)return;
+  adminCmd('edit-word',{lessonId:lid,wordType:type,oldWord,newWord});
+}
+function adminResetLessons(){
+  if(!confirm('รีเซตบทเรียนทั้งหมดกลับเป็นค่าเริ่มต้น? ข้อมูลที่แก้ไขจะหายหมด!'))return;
+  adminCmd('reset-lessons');
+}
+
+// ══════════════════════════════════════════
+// PRELOAD พื้นหลังหลักก่อนแสดงผล กันจอเปล่า/เห็นแต่ตัวละครลอยๆ ระหว่างรอโหลดรูปพื้นหลังขนาดใหญ่
+// ══════════════════════════════════════════
+function preloadImage(src){
+  return new Promise(resolve=>{
+    const img=new Image();
+    img.onload=()=>resolve(true);
+    img.onerror=()=>resolve(false);
+    img.src=src;
+  });
+}
+function hideLoadingOverlay(){
+  const ov=document.getElementById('loading-overlay');
+  if(!ov)return;
+  ov.style.opacity='0';
+  setTimeout(()=>ov.remove(),450);
+}
+(async function preloadCriticalAssets(){
+  // กันเด็กค้างหน้าโหลดตลอดไปถ้าเน็ตช้ามากๆ หรือรูปโหลดพลาด — รอสูงสุด 6 วินาทีแล้วปล่อยเข้าเกมต่อเลย
+  const safetyTimeout=new Promise(resolve=>setTimeout(resolve,6000));
+  await Promise.race([preloadImage('cover-bg.jpg'), safetyTimeout]);
+  hideLoadingOverlay();
+  // โหลดพื้นหลังของหน้าถัดๆ ไปแบบเงียบๆ อยู่เบื้องหลัง (ไม่บล็อกผู้เล่น) พอไปถึงหน้านั้นจริงรูปจะพร้อมทันที ไม่ต้องรอโหลดซ้ำ
+  preloadImage('lobby-bg.jpg');
+  preloadImage('track-bg.jpg');
+})();
+connect();
+</script>
+</body>
+</html>
